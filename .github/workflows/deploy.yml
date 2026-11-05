@@ -46,7 +46,7 @@ jobs:
       # deteccion por IP habria geolocalizado al droplet).
       - name: deploy on droplet
         run: |
-          ssh root@165.22.53.200 'export NVM_DIR="$HOME/.nvm" && . "$NVM_DIR/nvm.sh" && nvm use node >/dev/null && cd ~/code/svelte_geo_kit && git checkout main && git pull origin main && npm ci && npm run db:migrate && npm run db:seed && npm run build && set -a && . ./.env && set +a && pm2 restart svelte-geo-kit --update-env'
+          ssh root@165.22.53.200 'export NVM_DIR="$HOME/.nvm" && . "$NVM_DIR/nvm.sh" && nvm use node >/dev/null && cd ~/code/svelte_geo_kit && git checkout main && git fetch origin main && git reset --keep FETCH_HEAD && npm ci && npm run db:migrate && npm run db:seed && npm run build && set -a && . ./.env && set +a && pm2 restart svelte-geo-kit --update-env'
 
       - name: verify
         run: |
