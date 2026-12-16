@@ -17,7 +17,7 @@ import { ALMACENAMIENTO_DE_GOOGLE, COOKIES_DE_GOOGLE, noscriptDeGoogle, scriptDe
  * (Max-Age=0 borra), un dataLayer, la zona horaria que se le pida y un <head> donde
  * se anota qué scripts se piden. Así se prueba el texto que se envía, no una copia.
  */
-function ejecutar({ regionIp = '?', zona = '', cookies = {}, almacen = {}, search = '', protocolo = 'https:', host = 'geoservices.space', gtmId = 'GTM-PRUEBA', conFetch = false, jarra = null, bus = null, cookiesBloqueadas = false } = {}) {
+function ejecutar({ regionIp = '?', zona = '', cookies = {}, almacen = {}, search = '', protocolo = 'https:', host = 'geoservices.space', gtmId = 'GTM-PRUEBA', conFetch = false, jarra = null, bus = null, cookiesBloqueadas = false, referrer = '' } = {}) {
   // `jarra` y `bus` se comparten entre dos llamadas para simular DOS PESTAÑAS del mismo navegador:
   // las cookies son de todas, y el canal de BroadcastChannel las comunica.
   const frasco = jarra ?? new Map(Object.entries(cookies))
@@ -27,6 +27,7 @@ function ejecutar({ regionIp = '?', zona = '', cookies = {}, almacen = {}, searc
   const eventos = []
 
   const documento = {
+    referrer,
     get cookie() {
       return [...frasco].map(([k, v]) => `${k}=${v}`).join('; ')
     },
@@ -682,6 +683,52 @@ test('retirar un permiso desde otra pestaña recarga hacia urlAlRecargar si la p
 
   assert.equal(A.consent.sincronizar(), true)
   assert.deepEqual(A.recargas, ['/es?payment=success'])
+})
+
+// ── volver de pagar en Stripe ────────────────────────────────────────────────────────────────────
+
+const esIgnorarReferrer = (e) => Array.isArray(e) && e[0] === 'set' && e[1] === 'ignore_referrer'
+
+test('al volver de Stripe se ignora el referrer: después del consentimiento, antes de gtm.js y como arguments', () => {
+  const casos = [
+    { regionIp: 'no', zona: 'America/Mexico_City' },
+    { regionIp: 'si', zona: 'Europe/Berlin', cookies: cookieDe(true, true) },
+  ]
+
+  for (const caso of casos) {
+    const r = ejecutar({ ...caso, search: '?payment=success', referrer: 'https://checkout.stripe.com/' })
+    const pos = r.dataLayer.findIndex(esIgnorarReferrer)
+    const ultimoConsent = r.dataLayer.findLastIndex((e) => Array.isArray(e) && e[0] === 'consent')
+
+    assert.deepEqual(r.dataLayer[pos], ['set', 'ignore_referrer', true])
+    assert.equal(r.dataLayer.filter(esIgnorarReferrer).length, 1)
+    assert.ok(ultimoConsent < pos, 'el consentimiento va primero')
+    assert.ok(pos < r.dataLayer.findIndex((e) => e.event === 'gtm.js'), 'va antes de gtm.js')
+    assert.equal(Object.prototype.toString.call(r.dataLayerCrudo[pos]), '[object Arguments]')
+  }
+})
+
+test('al volver de Stripe sin haber elegido no se carga Google; si acepta después, el referrer ya está ignorado', () => {
+  const r = ejecutar({ regionIp: 'si', zona: 'Europe/Berlin', referrer: 'https://checkout.stripe.com/' })
+
+  assert.equal(r.gtmCargado, false)
+  assert.equal(r.scriptsPedidos.length, 0)
+
+  r.consent.aplicar(true, true)
+
+  const dl = leerDataLayer(r.ventana)
+  const pos = dl.findIndex(esIgnorarReferrer)
+
+  assert.ok(pos >= 0 && pos < dl.findIndex((e) => e.event === 'gtm.js'))
+})
+
+test('cualquier otra visita conserva su referrer', () => {
+  for (const referrer of ['', undefined, 'https://www.google.com/', 'https://geoservices.space/es', 'https://stripe.com/', 'http://checkout.stripe.com/', 'https://checkout.stripe.com.otro.test/', 'https://otro.test/?u=https://checkout.stripe.com/']) {
+    const r = ejecutar({ regionIp: 'no', zona: 'America/Mexico_City', referrer })
+
+    assert.equal(r.dataLayer.some(esIgnorarReferrer), false, String(referrer))
+    assert.equal(r.gtmCargado, true)
+  }
 })
 
 // ── nivel de precio en la capa de datos ──────────────────────────────────────────────────────────

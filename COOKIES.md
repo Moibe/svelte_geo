@@ -108,6 +108,11 @@ empuja el objeto `arguments`, no un arreglo: con un arreglo Google ignora el `de
 silencio** (hay una prueba que lo cuida). `gtag` NO es global a propósito: los cuatro
 `purchase` de «engagement» (`+page.svelte`) cambian de rama si existe `window.gtag`.
 
+**Volver de pagar no cuenta como origen de la visita**: si `document.referrer` es
+`https://checkout.stripe.com/`, el script manda además `set ignore_referrer true`, después del
+consentimiento y antes de `gtm.js`. Sin eso Analytics puede acreditar la compra a
+«checkout.stripe.com / referral» y no a la campaña. En los hits a `/g/collect` se ve como `ir=1`.
+
 **Modo básico, no avanzado**: GTM no se carga hasta que haya algún permiso. El modo
 avanzado (cargarlo con todo denegado) manda a Google la URL, el título y los datos de las
 compras antes de consentir. Se pierde el modelado de Google (no se alcanzan sus umbrales

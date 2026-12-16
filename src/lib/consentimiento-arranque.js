@@ -170,6 +170,10 @@ const PLANTILLA = `(function (w, d, c) {
 
   gtag('consent', 'default', estado(requerido, null));
   if (requerido && decision) gtag('consent', 'update', estado(true, decision));
+  /* Quien vuelve de pagar no llegó «desde Stripe»: sin esto Analytics puede acreditar la compra a
+     checkout.stripe.com y no a la campaña que trajo a la persona. Va aunque todavía no haya permiso (solo
+     queda en la capa de datos de la página): si acepta después, Google ya lo encuentra puesto. */
+  if (String(d.referrer || '').indexOf('https://checkout.stripe.com/') === 0) gtag('set', 'ignore_referrer', true);
   if (!requerido || (decision && (decision.a || decision.p))) cargarGTM();
 
   /* ---- lo que usa el resto de la aplicación ---- */
