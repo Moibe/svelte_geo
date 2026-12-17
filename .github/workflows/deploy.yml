@@ -48,9 +48,12 @@ jobs:
         run: |
           ssh root@129.212.154.247 'export NVM_DIR="$HOME/.nvm" && . "$NVM_DIR/nvm.sh" && nvm use node >/dev/null && cd ~/code/svelte_geo_kit && git checkout main && git fetch origin main && git reset --keep FETCH_HEAD && npm ci && npm run db:migrate && npm run db:seed && npm run build && set -a && . ./.env && set +a && pm2 restart svelte-geo-kit --update-env'
 
+      # El primer curl reintenta: pm2 restart regresa antes de que Node abra el
+      # puerto, y en el droplet nuevo (mas rapido) la verificacion llegaba un
+      # segundo antes y fallaba con "connection refused" aunque el deploy estaba bien.
       - name: verify
         run: |
-          ssh root@129.212.154.247 'curl -sf -o /dev/null -w "app en :3900 -> HTTP %{http_code}" http://127.0.0.1:3900/'
+          ssh root@129.212.154.247 'curl -sf --retry 10 --retry-delay 1 --retry-connrefused -o /dev/null -w "app en :3900 -> HTTP %{http_code}" http://127.0.0.1:3900/'
           echo
           curl -sf -o /dev/null -w "geoservices.space -> HTTP %{http_code}" https://geoservices.space/
           echo
