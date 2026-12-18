@@ -71,6 +71,7 @@ function formatInTimezone(date, timeZone) {
  * @param {string} params.fbclid         - Meta Ads click ID
  * @param {number} params.purchaseValue  - Valor de la compra (solo para type='purchase')
  * @param {string} params.purchaseCurrency - Moneda de la compra (solo para type='purchase')
+ * @param {string} params.stripeId       - Número de la sesión de pago de Stripe, cs_… (solo para type='purchase')
  * @returns {Promise<Object|null>} el payload enviado, o null si no había permiso de analítica
  */
 export async function logConversion({
@@ -93,6 +94,7 @@ export async function logConversion({
   fbclid = null,
   purchaseValue = null,
   purchaseCurrency = null,
+  stripeId = null,
 }) {
   if (!analiticaOk()) return null;
 
@@ -135,6 +137,7 @@ export async function logConversion({
     fbclid:                     fbclid || null,
     purchase_value:             purchaseValue ?? null,
     purchase_currency:          purchaseCurrency || null,
+    stripe_id:                  stripeId || null,
   };
 
   log('═══════════════════════════════════════════════');

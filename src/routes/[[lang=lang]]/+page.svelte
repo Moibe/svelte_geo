@@ -13,6 +13,7 @@
   import { rutaEnIdioma } from '$lib/idiomas.js';
   import { getLocationCache, saveLocationCache, searchByBrowser, searchByIP, ubicacionDeArranque } from '$lib/geoLocation.js';
   import { getGAClientId } from '$lib/stripe.js';
+  import { sesionDeStripe } from '$lib/sesionDeStripe.js';
   import { logConversion } from '$lib/conversionLogger.js';
   import { borrarCoordenadasDelPago, guardar, leer, leerCoordenadasDelPago, purgarCoordenadasVencidas, quitar } from '$lib/almacenamiento.js';
   import { consumirRecargaPorConsentimiento, cuandoHayAnalitica, hayRecargaPorConsentimiento } from '$lib/consentimiento-navegador.js';
@@ -514,6 +515,10 @@
                 fbclid: ctx.fbclid || null,
                 purchaseValue: data.value,
                 purchaseCurrency: data.currency,
+                // El número de la sesión de Stripe (viene en la URL de regreso): empareja esta fila con
+                // la 'stripe_purchase' que anota el servicio de avisos de Stripe, y hace que una recarga
+                // de esta página no duplique la compra en la base.
+                stripeId: sesionDeStripe(urlParams),
               });
               log('✅ Compra real registrada en MariaDB');
 
