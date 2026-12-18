@@ -1,7 +1,7 @@
 <script>
   import { onMount, onDestroy } from 'svelte';
   import { _ } from 'svelte-i18n';
-  import { crearSesionPago, getProductDetailsByCountry, getGAClientId } from './stripe.js';
+  import { crearSesionPago, getProductDetailsByCountry, getGAClientId, obtenerImporteDePrueba } from './stripe.js';
   import { getPMCConfig, onPMCChange, getStripeModeConfig, onStripeModeChange, getPriceTestConfig, onPriceTestChange } from './flags.js';
   import { logConversion } from './conversionLogger.js';
   import { guardar, guardarCoordenadasDelPago, leer } from './almacenamiento.js';
@@ -242,9 +242,13 @@
     return corte ? { monto: corte[1], moneda: corte[2] } : { monto: texto, moneda: '' };
   }
 
-  // Con un price_id de prueba el importe del catálogo NO es el que se va a cobrar:
-  // no se muestra una cifra falsa (Stripe enseña la real).
-  $: precio = productDetails && !productDetails.precioDePrueba ? partesDelPrecio(productDetails.price) : null;
+  // Con un price_id de prueba el importe del catálogo NO es el que se va a cobrar: se
+  // muestra el del price_id de prueba si se pudo leer de Stripe, y si no, ninguna
+  // cifra (Stripe enseña la real al pagar).
+  $: precio =
+    productDetails && (!productDetails.precioDePrueba || productDetails.importeDePruebaConocido)
+      ? partesDelPrecio(productDetails.price)
+      : null;
 
   // "Pago Seguro con Stripe ®" con "Stripe" resaltado. Los seis idiomas lo dicen
   // tal cual; si una traducción no lo trajera, va el texto entero sin resaltar.
@@ -280,6 +284,10 @@
       } else if (priceTestOverride) {
         log('🧪 PROD TEST PRICE aplicado:', priceTestOverride, '(reemplaza:', productDetails.priceId + ')');
         productDetails = { ...productDetails, priceId: priceTestOverride, precioDePrueba: true };
+        // Lo que se cobra es el importe de ESE price_id, no el del catálogo: se le pide a Stripe
+        // (vía el servidor) para mostrarlo. Si no se puede, la cifra se queda oculta.
+        const importe = await obtenerImporteDePrueba(priceTestOverride);
+        if (importe) productDetails = { ...productDetails, price: importe, importeDePruebaConocido: true };
       } else {
         log('🏭 PRODUCTION MODE - Precio por país cargado');
       }

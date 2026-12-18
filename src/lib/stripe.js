@@ -260,3 +260,27 @@ export async function getProductDetailsByCountry(countryCode, isProductionMode =
     throw err;
   }
 }
+
+/**
+ * El importe del price_id de prueba, leído de Stripe por el servidor (/api/precio-prueba), o
+ * null si no se pudo: la prueba apagada, el servidor sin llave de Stripe, Stripe caído, o que
+ * el flag ya apunte a otro price_id que el que se va a cobrar. Con null el modal oculta la
+ * cifra, que es mejor que enseñar una que no es la que se cobra.
+ *
+ * @param {string} priceId - el price_id de prueba que el modal va a mandar a Stripe
+ * @returns {Promise<{ id: string, currency: string, unit_amount: number } | null>}
+ */
+export async function obtenerImporteDePrueba(priceId) {
+  try {
+    const respuesta = await fetch('/api/precio-prueba');
+    if (!respuesta.ok) {
+      warn(`🧪 Sin importe del precio de prueba (HTTP ${respuesta.status}): se oculta la cifra`);
+      return null;
+    }
+    const datos = await respuesta.json();
+    return datos.priceId === priceId ? datos.price : null;
+  } catch (err) {
+    warn('🧪 Sin importe del precio de prueba:', err);
+    return null;
+  }
+}
