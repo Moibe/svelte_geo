@@ -233,6 +233,28 @@
     return respaldo.endsWith(codigo) ? respaldo : `${respaldo} ${codigo}`.trim();
   }
 
+  // El mismo texto de etiquetaPrecio, partido para dibujarlo a la Stripe: la cifra
+  // grande y el código de moneda chico al lado ("$200" + "MXN"). Si no termina en
+  // un código de tres letras ("CHF 5", donde Intl ya lo usó de símbolo) va completo.
+  function partesDelPrecio(price) {
+    const texto = etiquetaPrecio(price);
+    const corte = texto.match(/^(.*\S)\s+([A-Z]{3})$/);
+    return corte ? { monto: corte[1], moneda: corte[2] } : { monto: texto, moneda: '' };
+  }
+
+  // Con un price_id de prueba el importe del catálogo NO es el que se va a cobrar:
+  // no se muestra una cifra falsa (Stripe enseña la real).
+  $: precio = productDetails && !productDetails.precioDePrueba ? partesDelPrecio(productDetails.price) : null;
+
+  // "Pago Seguro con Stripe ®" con "Stripe" resaltado. Los seis idiomas lo dicen
+  // tal cual; si una traducción no lo trajera, va el texto entero sin resaltar.
+  $: [antesDeStripe, despuesDeStripe] = $_('modal.securePayment').split(/Stripe(.*)/s);
+
+  // El diálogo toma el foco al abrirse, para que un lector de pantalla lo anuncie.
+  function enfocar(nodo) {
+    nodo.focus({ preventScroll: true });
+  }
+
   // Cargar detalles del producto cuando se muestra el modal, cambia el pa\u00eds o cambia el nivel de precio
   $: if (isVisible && countryCode && priceLevel && countryISO !== undefined) {
     productDetails = null;
@@ -379,51 +401,63 @@
 
 {#if isVisible}
   <div class="modal-overlay">
-    <div class="modal-content">
-      <div class="payment-section">
-        {#if loadingDetails}
-          <div class="radio-button">
-            <div class="radio-dot"></div>
-          </div>
-          <div class="content">
-            <h2>{$_('modal.loading')}</h2>
-          </div>
-        {:else if productDetails}
-          <div class="radio-button">
-            <div class="radio-dot"></div>
-          </div>
-          <div class="content">
-            <h2>{$_('modal.title')}</h2>
-          </div>
-          <!-- Con un price_id de prueba el importe del catálogo NO es el que se va a
-               cobrar: no se muestra una cifra falsa (Stripe enseña la real). -->
-          {#if !productDetails.precioDePrueba}
-            <div class="price">{etiquetaPrecio(productDetails.price)}</div>
-          {/if}
-          <button 
-            class="payment-button"
-            on:click={handlePayment}
-            disabled={isLoading || loadingDetails || !productDetails}
-          >
-            {isLoading ? $_('modal.processing') : $_('modal.buyButton')}
-          </button>
-        {:else}
-          <div class="radio-button">
-            <div class="radio-dot"></div>
-          </div>
-          <div class="content">
-            <h2>{$_('modal.premium')}</h2>
-          </div>
-        {/if}
-        
-        {#if errorMessage}
-          <div class="error-message" role="alert">{errorMessage}</div>
-        {/if}
+    <!-- Sin botón de cerrar a propósito: el modal es la puerta de pago (nunca llamó a onClose). -->
+    <div
+      class="compra"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="compra-titulo"
+      aria-busy={loadingDetails}
+      tabindex="-1"
+      use:enfocar
+    >
+      <span class="compra-sello">{$_('modal.premium')}</span>
+      <h2 id="compra-titulo">{$_('modal.title')}</h2>
 
-        <p class="sim-note">{simulation ? $_('sim.modalNote') : $_('sim.modalNoteSafe')}</p>
+      {#if loadingDetails}
+        <div class="compra-precio">
+          <span class="compra-esqueleto" role="status" aria-label={$_('modal.loading')}></span>
+        </div>
+      {:else if precio}
+        <div class="compra-precio">
+          <span class="compra-monto">{precio.monto}</span>
+          {#if precio.moneda}<span class="compra-moneda">{precio.moneda}</span>{/if}
+        </div>
+      {/if}
 
-        <p class="stripe-text">{$_('modal.securePayment')}</p>
+      <div class="compra-nota">
+        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="8" fill="#635bff" opacity="0.12" /><path d="M8 7.2v4M8 4.9v.1" fill="none" stroke="#635bff" stroke-width="1.7" stroke-linecap="round" /></svg>
+        <p>{simulation ? $_('sim.modalNote') : $_('sim.modalNoteSafe')}</p>
       </div>
+
+      {#if errorMessage}
+        <div class="compra-error" role="alert">{errorMessage}</div>
+      {/if}
+
+      <button
+        class="compra-boton"
+        on:click={handlePayment}
+        disabled={isLoading || loadingDetails || !productDetails}
+      >
+        {#if isLoading}
+          <span class="spinner" aria-hidden="true"></span>
+          <span>{$_('modal.processing')}</span>
+        {:else}
+          <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M4.5 7V5a3.5 3.5 0 0 1 7 0v2h.5A1.5 1.5 0 0 1 13.5 8.5v5A1.5 1.5 0 0 1 12 15H4a1.5 1.5 0 0 1-1.5-1.5v-5A1.5 1.5 0 0 1 4 7zm1.6 0h3.8V5a1.9 1.9 0 0 0-3.8 0z" fill="currentColor" /></svg>
+          <span>{$_('modal.buyButton')}</span>
+        {/if}
+      </button>
+
+      <p class="compra-seguro">
+        <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M4.5 7V5a3.5 3.5 0 0 1 7 0v2h.5A1.5 1.5 0 0 1 13.5 8.5v5A1.5 1.5 0 0 1 12 15H4a1.5 1.5 0 0 1-1.5-1.5v-5A1.5 1.5 0 0 1 4 7zm1.6 0h3.8V5a1.9 1.9 0 0 0-3.8 0z" fill="currentColor" /></svg>
+        <span>
+          {#if despuesDeStripe !== undefined}
+            {antesDeStripe}<strong>Stripe</strong>{despuesDeStripe}
+          {:else}
+            {antesDeStripe}
+          {/if}
+        </span>
+      </p>
     </div>
   </div>
 {/if}
@@ -443,125 +477,220 @@
     z-index: 2000;
   }
 
-  .modal-content {
-    background: white;
-    border-radius: 16px;
-    padding: 1rem 2rem;
-    max-width: 600px;
+  /* Con el lenguaje visual de Stripe (igual que el de splashmix): tarjeta blanca,
+     tinta azul marino, franja de color arriba, botón morado a todo lo ancho con candado. */
+  .compra {
+    position: relative;
+    box-sizing: border-box;
     width: 90%;
-    position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 120px;
-    box-shadow: 
-      0 0 0 1px rgba(255, 255, 255, 0.1),
-      0 20px 60px rgba(0, 0, 0, 0.3),
-      0 0 80px rgba(255, 255, 255, 0.6),
-      0 0 120px rgba(255, 255, 255, 0.4),
-      0 0 160px rgba(255, 255, 255, 0.2);
+    max-width: 420px;
+    max-height: calc(100vh - 32px);
+    overflow-y: auto;
+    padding: 32px 28px 20px;
+    background: #fff;
+    border-radius: 12px;
+    box-shadow: 0 50px 100px -20px rgba(50, 50, 93, 0.35), 0 30px 60px -30px rgba(0, 0, 0, 0.45);
+    color: #0a2540;
+    text-align: start;
+    outline: none;
   }
 
-  .payment-section {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 1rem;
-    flex-wrap: wrap;
-    width: 100%;
+  .compra::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: linear-gradient(90deg, #635bff 0%, #00d4ff 100%);
   }
 
-  .radio-button {
-    background: #4A90E2;
-    border-radius: 50%;
-    width: 20px;
-    height: 20px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    position: relative;
-  }
-
-  .radio-dot {
-    background: white;
-    border-radius: 50%;
-    width: 6px;
-    height: 6px;
-  }
-
-  .content {
-    flex: 1;
-    min-width: 0;
-  }
-
-  .content h2 {
-    margin: 0;
-    font-size: 1.1rem;
-    color: #333;
-    font-weight: 600;
-    white-space: nowrap;
-  }
-
-  .price {
-    font-size: 1.25rem;
+  .compra-sello {
+    display: inline-block;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: rgba(99, 91, 255, 0.1);
+    color: #5046e5;
+    font-size: 11px;
     font-weight: 700;
-    color: #2c5f8d;
-    margin: 0;
-    flex-shrink: 0;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
   }
 
-  .payment-button {
-    background: #2c5f8d;
-    color: white;
-    border: none;
-    padding: 0.6rem 1.5rem;
-    font-size: 1rem;
+  .compra h2 {
+    margin: 12px 0 0;
+    font-size: 21px;
+    font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: -0.01em;
+    color: #0a2540;
+  }
+
+  .compra-precio {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 8px;
+    min-height: 50px;
+    margin-top: 14px;
+  }
+
+  .compra-monto {
+    font-size: 42px;
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .compra-moneda {
+    font-size: 15px;
     font-weight: 600;
-    border-radius: 8px;
-    cursor: pointer;
-    transition: all 0.2s ease;
-    flex-shrink: 0;
-    white-space: nowrap;
+    color: #697386;
   }
 
-  .payment-button:hover:not(:disabled) {
-    background: #234a6e;
+  /* Mientras llega el precio: una barra que respira, en vez de un "Cargando..." de título. */
+  .compra-esqueleto {
+    display: block;
+    width: 150px;
+    height: 40px;
+    align-self: center;
+    border-radius: 8px;
+    background: linear-gradient(90deg, #eef2f7 0%, #f6f9fc 50%, #eef2f7 100%);
+    background-size: 200% 100%;
+    animation: respirar 1.2s ease-in-out infinite;
+  }
+
+  @keyframes respirar {
+    from {
+      background-position: 100% 0;
+    }
+    to {
+      background-position: -100% 0;
+    }
+  }
+
+  .compra-nota {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin-top: 16px;
+    padding: 16px 0 0;
+    border-top: 1px solid #e6ebf1;
+  }
+
+  .compra-nota svg {
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+
+  .compra-nota p {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.5;
+    color: #425466;
+  }
+
+  .compra-error {
+    margin-top: 16px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: #fff5f5;
+    border: 1px solid #fdd8d8;
+    color: #c0123c;
+    font-size: 13.5px;
+    line-height: 1.4;
+  }
+
+  .compra-boton {
+    width: 100%;
+    height: 46px;
+    margin-top: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    background: #635bff;
+    border: none;
+    border-radius: 8px;
+    color: #fff;
+    font: inherit;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 4px 6px rgba(50, 50, 93, 0.11), 0 1px 3px rgba(0, 0, 0, 0.08);
+    transition: background 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+  }
+
+  .compra-boton:hover:not(:disabled) {
+    background: #5046e5;
+    box-shadow: 0 7px 14px rgba(50, 50, 93, 0.16), 0 3px 6px rgba(0, 0, 0, 0.1);
     transform: translateY(-1px);
   }
 
-  .payment-button:disabled {
+  .compra-boton:active:not(:disabled) {
+    transform: translateY(0);
+  }
+
+  .compra-boton:disabled {
     opacity: 0.6;
     cursor: not-allowed;
   }
 
-  .error-message {
-    background: #fee;
-    color: #c33;
-    padding: 0.75rem;
-    border-radius: 8px;
-    margin: 0.5rem 0;
-    font-size: 0.9rem;
-    border-left: 4px solid #c33;
-    width: 100%;
+  .compra-boton:focus-visible {
+    outline: 2px solid #635bff;
+    outline-offset: 2px;
   }
 
-  .sim-note {
-    margin: 0.25rem 0 0;
-    width: 100%;
-    font-size: 0.8rem;
-    line-height: 1.4;
-    color: #555;
-    text-align: center;
+  .spinner {
+    width: 16px;
+    height: 16px;
+    border: 2px solid rgba(255, 255, 255, 0.3);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: girar 0.8s linear infinite;
   }
 
-  /* En el flujo normal, ya no pegado al fondo con position: absolute: con la
-     nota de arriba el modal crece, y un texto absoluto se encimaría con ella. */
-  .stripe-text {
-    margin: 0.4rem 0 0.25rem;
-    font-size: 0.75rem;
-    color: #888;
-    text-align: center;
-    width: 100%;
+  @keyframes girar {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  .compra-seguro {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    margin: 14px 0 0;
+    font-size: 12.5px;
+    color: #697386;
+  }
+
+  .compra-seguro strong {
+    color: #635bff;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+
+  @media (max-width: 400px) {
+    .compra {
+      padding: 28px 20px 18px;
+    }
+
+    .compra-monto {
+      font-size: 36px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .compra-esqueleto,
+    .spinner {
+      animation-duration: 2.4s;
+    }
+
+    .compra-boton {
+      transition: none;
+    }
   }
 </style>
