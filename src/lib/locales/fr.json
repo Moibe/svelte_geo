@@ -20,6 +20,7 @@
     "generatingGPS": "Génération de la position GPS ...",
     "triangulating": "Triangulation des antennes ...",
     "reactivating": "Réactivation sur les différents opérateurs ...",
+    "otherCarriers": "Autres opérateurs",
     "positionDefined": "Position définie ...",
     "deviceFound": "Appareil Trouvé",
     "safe": {

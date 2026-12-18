@@ -20,6 +20,7 @@
     "generatingGPS": "جارٍ توليد إحداثيات GPS ...",
     "triangulating": "تثليث الهوائيات ...",
     "reactivating": "إعادة التنشيط على مشغلي الشبكات المختلفين ...",
+    "otherCarriers": "مشغلون آخرون",
     "positionDefined": "تم تحديد الموقع ...",
     "deviceFound": "تم العثور على الجهاز",
     "safe": {

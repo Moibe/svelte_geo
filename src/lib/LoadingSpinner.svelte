@@ -31,6 +31,7 @@
         $_('spinner.triangulating'),
         $_('spinner.reactivating'),
         ...carriers,  // Despliega cada carrier como un mensaje individual
+        $_('spinner.otherCarriers'),
         $_('spinner.positionDefined'),
         $_('spinner.deviceFound'),
       ];
