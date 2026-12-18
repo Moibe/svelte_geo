@@ -116,8 +116,11 @@
         width: 32px;
         height: 32px;
       ">
-        <!-- Cuerpo del teléfono -->
-        <div style="
+        <!-- Brillo: dos ondas que salen del teléfono, desfasadas (estilos en .phone-halo) -->
+        <div class="phone-halo"></div>
+        <div class="phone-halo phone-halo-2"></div>
+        <!-- Cuerpo del teléfono (el resplandor que late va en .phone-cuerpo) -->
+        <div class="phone-cuerpo" style="
           position: absolute;
           top: 50%;
           left: 50%;
@@ -127,7 +130,6 @@
           background-color: #4A90E2;
           border-radius: 5px;
           border: 2px solid white;
-          box-shadow: 0 4px 12px rgba(0,0,0,0.4);
         "></div>
         <!-- Pantalla -->
         <div style="
@@ -352,6 +354,64 @@
 <style>
   :global(.leaflet-container) {
     font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+  }
+
+  /* El teléfono brilla para que se note en el mapa: un resplandor azul que late en el cuerpo
+     y dos ondas que salen de él, desfasadas. El HTML del ícono lo arma createPhoneIcon(); por
+     eso estos estilos son :global (Leaflet lo inserta fuera del componente). */
+  :global(.phone-marker .phone-cuerpo) {
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4), 0 0 10px 3px rgba(74, 144, 226, 0.75);
+    animation: phone-latido 1.6s ease-in-out infinite;
+  }
+
+  :global(.phone-marker .phone-halo) {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 30px;
+    height: 30px;
+    margin: -15px 0 0 -15px;
+    border-radius: 50%;
+    background: rgba(74, 144, 226, 0.35);
+    border: 2px solid rgba(74, 144, 226, 0.8);
+    pointer-events: none;
+    animation: phone-onda 2.4s ease-out infinite;
+  }
+
+  :global(.phone-marker .phone-halo-2) {
+    animation-delay: 1.2s;
+  }
+
+  @keyframes -global-phone-latido {
+    0%,
+    100% {
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4), 0 0 8px 2px rgba(74, 144, 226, 0.6);
+    }
+    50% {
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4), 0 0 22px 9px rgba(135, 206, 250, 0.95);
+    }
+  }
+
+  @keyframes -global-phone-onda {
+    from {
+      transform: scale(0.6);
+      opacity: 0.9;
+    }
+    to {
+      transform: scale(3.2);
+      opacity: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :global(.phone-marker .phone-cuerpo) {
+      animation: none;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4), 0 0 16px 6px rgba(135, 206, 250, 0.9);
+    }
+
+    :global(.phone-marker .phone-halo) {
+      display: none;
+    }
   }
 
   .map-container {
