@@ -46,7 +46,7 @@
   "modal": {
     "loading": "Laden...",
     "title": "Vollständige Karte - Einmalige Zahlung",
-    "premium": "Premium-Zugang",
+    "acceso": "Vollständiger Zugang",
     "buyButton": "Kaufen",
     "processing": "Wird verarbeitet...",
     "securePayment": "Sichere Zahlung mit Stripe ®",

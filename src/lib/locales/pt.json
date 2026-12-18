@@ -46,7 +46,7 @@
   "modal": {
     "loading": "Carregando...",
     "title": "Mapa Completo - Pagamento Único",
-    "premium": "Acesso Premium",
+    "acceso": "Acesso Completo",
     "buyButton": "Comprar",
     "processing": "Processando...",
     "securePayment": "Pagamento Seguro com Stripe ®",

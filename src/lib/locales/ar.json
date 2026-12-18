@@ -46,7 +46,7 @@
   "modal": {
     "loading": "جارٍ التحميل...",
     "title": "خريطة كاملة - دفعة واحدة",
-    "premium": "وصول مميز",
+    "acceso": "وصول كامل",
     "buyButton": "شراء",
     "processing": "جارٍ المعالجة...",
     "securePayment": "دفع آمن مع Stripe ®",

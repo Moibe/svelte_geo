@@ -46,7 +46,7 @@
   "modal": {
     "loading": "Loading...",
     "title": "Full Map - One-Time Payment",
-    "premium": "Premium Access",
+    "acceso": "Full Access",
     "buyButton": "Buy",
     "processing": "Processing...",
     "securePayment": "Secure Payment with Stripe ®",

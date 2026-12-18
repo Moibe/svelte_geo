@@ -46,7 +46,7 @@
   "modal": {
     "loading": "Chargement...",
     "title": "Carte Complète - Paiement Unique",
-    "premium": "Accès Premium",
+    "acceso": "Accès Complet",
     "buyButton": "Acheter",
     "processing": "Traitement en cours...",
     "securePayment": "Paiement Sécurisé avec Stripe ®",

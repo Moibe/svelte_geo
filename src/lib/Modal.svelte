@@ -411,7 +411,7 @@
       tabindex="-1"
       use:enfocar
     >
-      <span class="compra-sello">{$_('modal.premium')}</span>
+      <span class="compra-sello">{$_('modal.acceso')}</span>
       <h2 id="compra-titulo">{$_('modal.title')}</h2>
 
       {#if loadingDetails}
