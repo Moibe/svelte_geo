@@ -7,6 +7,7 @@ import { randomBytes, scryptSync } from 'node:crypto'
  * Es IDEMPOTENTE. Los flags se insertan con INSERT OR IGNORE, así que correr
  * esto de nuevo NO pisa un valor que hayas cambiado desde el panel: solo
  * agrega los que falten. Es lo que permite dejarlo en el deploy sin miedo.
+ * Lo único que sí actualiza en un flag existente es su `orden` en el panel.
  *
  * Los valores por defecto de cada flag son los que estaban VIVOS en Firestore
  * al momento de migrar (leídos el 2026-09-20), no los defaults del código —
@@ -26,14 +27,14 @@ const FLAGS = [
 
   ['sell', true, 'boolean', 'Vender',
    'Si se apaga, el modal de compra no aparece nunca y la app queda gratuita.', 'Venta', 20],
-  ['stripe-prod', true, 'boolean', 'Stripe en producción',
-   'Encendido cobra de verdad. Apagado usa el sandbox de Stripe.', 'Venta', 21],
-  ['price-level', 100, 'number', 'Nivel de precio',
-   'Qué catálogo se usa: 100 (producto barato) o 200 (producto original).', 'Venta', 22],
   ['price-testing', true, 'boolean', 'Precio de prueba activo',
-   'Reemplaza el precio del país por el price_id de abajo. Para probar cobros.', 'Venta', 23],
+   'Reemplaza el precio del país por el price_id de abajo. Para probar cobros.', 'Venta', 21],
   ['price-test', 'price_1USRwmI0R8Mnc7bTBJklOoF8', 'texto', 'price_id de prueba',
-   'Solo se usa si "Precio de prueba activo" está encendido.', 'Venta', 24],
+   'Solo se usa si "Precio de prueba activo" está encendido.', 'Venta', 22],
+  ['stripe-prod', true, 'boolean', 'Stripe en producción',
+   'Encendido cobra de verdad. Apagado usa el sandbox de Stripe.', 'Venta', 23],
+  ['price-level', 100, 'number', 'Nivel de precio',
+   'Qué catálogo se usa: 100 (producto barato) o 200 (producto original).', 'Venta', 24],
   ['pmc', 'pmc_1USKlFI0R8Mnc7bTZ1pw4rjF', 'texto', 'PMC de producción',
    'Configuración de métodos de pago de Stripe, modo producción.', 'Venta', 25],
   ['pmc-test', '', 'texto', 'PMC de sandbox',
@@ -64,12 +65,18 @@ const insertarFlag = sqlite.prepare(`
   VALUES (?, ?, ?, ?, ?, ?, ?, datetime('now'))
 `)
 
+// El orden en el panel sí lo manda este archivo: reacomodar una fila aquí la mueve también en una
+// base que ya existe. Solo se toca `orden`; el valor sigue siendo del panel.
+const sincronizarOrden = sqlite.prepare('UPDATE flags SET orden = ? WHERE clave = ? AND orden <> ?')
+
 let nuevos = 0
+let reordenados = 0
 for (const [clave, valor, tipo, etiqueta, descripcion, grupo, orden] of FLAGS) {
   const r = insertarFlag.run(clave, JSON.stringify(valor), tipo, etiqueta, descripcion, grupo, orden)
   nuevos += r.changes
+  if (r.changes === 0) reordenados += sincronizarOrden.run(orden, clave, orden).changes
 }
-console.log(`[OK] flags: ${nuevos} nuevos, ${FLAGS.length - nuevos} ya existían (no se tocaron)`)
+console.log(`[OK] flags: ${nuevos} nuevos, ${FLAGS.length - nuevos} ya existían (valor sin tocar, ${reordenados} cambiaron de lugar)`)
 
 // ── Cuenta de admin ──────────────────────────────────────────────────────────
 // Solo si no hay ninguna. Nunca pisa una cuenta existente ni su contraseña.
