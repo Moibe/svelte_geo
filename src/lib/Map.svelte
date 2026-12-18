@@ -32,78 +32,58 @@
   // Función para generar puntos aleatorios alrededor del principal
   function generateRandomPoints(centerLat, centerLng, count = 8) {
     const points = [];
-    const colors = ['#e74c3c', '#f1c40f', '#27ae60']; // rojo, amarillo, verde
-    
+
     for (let i = 0; i < count; i++) {
       // Radio pequeño para mantener visibilidad en zoom 17 (aprox 500m)
-      const radius = 0.004; 
+      const radius = 0.004;
       const angle = (i / count) * 2 * Math.PI + Math.random() * 0.5; // Distribución circular con variación
       const distance = Math.random() * radius + 0.001; // Distancia variable
-      
+
       const newLat = centerLat + (distance * Math.cos(angle));
       const newLng = centerLng + (distance * Math.sin(angle));
-      const color = colors[Math.floor(Math.random() * colors.length)];
-      
-      points.push({ lat: newLat, lng: newLng, color });
+
+      points.push({ lat: newLat, lng: newLng });
     }
-    
+
     return points;
   }
-  
-  // Función para crear íconos de colores personalizados (antenas)
-  function createAntennaIcon(color) {
+
+  // ── Ícono de antena ────────────────────────────────────────────────────────────────────────
+  // Una torre verde con ondas de radio a los lados de la punta, todo con contorno blanco y
+  // sombra para que resalte sobre cualquier calle. Las ondas están quietas a propósito (el
+  // único elemento animado del mapa es el teléfono). Antes eran una línea de 3 px en rojo,
+  // amarillo o verde al azar: casi no se veían, y los colores parecían un semáforo de señal.
+  // Coordenadas en un viewBox de 24×28: la punta está en (12, 9) y la base en y = 25.
+  const ANTENA_VERDE = '#2f9e44';
+  const ANTENA_TORRE = 'M12 10 L7.5 25 M12 10 L16.5 25 M8.7 21 H15.3 M9.9 17 H14.1 M10.6 13.5 H13.4';
+  // Dos arcos a cada lado, centrados en la punta, de ±40°: radios 5 y 8.5.
+  const ANTENA_ONDAS =
+    'M8.17 5.79 A5 5 0 0 0 8.17 12.21 M15.83 5.79 A5 5 0 0 1 15.83 12.21 ' +
+    'M5.49 3.54 A8.5 8.5 0 0 0 5.49 14.46 M18.51 3.54 A8.5 8.5 0 0 1 18.51 14.46';
+
+  /** El SVG de la antena: primero el contorno blanco (trazos anchos) y encima la antena verde. */
+  function antenaSvg(ancho, alto) {
+    return `<svg class="ant" viewBox="0 0 24 28" width="${ancho}" height="${alto}" aria-hidden="true">
+      <g fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round">
+        <path d="${ANTENA_ONDAS}" stroke-width="4.6"/><path d="${ANTENA_TORRE}" stroke-width="5"/>
+      </g>
+      <circle cx="12" cy="9" r="3.4" fill="#fff"/>
+      <g fill="none" stroke="${ANTENA_VERDE}" stroke-linecap="round" stroke-linejoin="round">
+        <path d="${ANTENA_ONDAS}" stroke-width="2"/><path d="${ANTENA_TORRE}" stroke-width="2.4"/>
+      </g>
+      <circle cx="12" cy="9" r="2" fill="${ANTENA_VERDE}"/>
+    </svg>`;
+  }
+
+  // Todas las antenas son iguales: un solo ícono para todas. Se ancla en la base de la torre,
+  // y el popup abre arriba de la antena en vez de taparla.
+  function createAntennaIcon() {
     return L.divIcon({
       className: 'antenna-marker',
-      html: `<div style="
-        position: relative;
-        width: 24px;
-        height: 24px;
-      ">
-        <!-- Torre de antena -->
-        <div style="
-          position: absolute;
-          bottom: 2px;
-          left: 50%;
-          transform: translateX(-50%);
-          width: 3px;
-          height: 16px;
-          background-color: ${color};
-          border-radius: 1.5px;
-        "></div>
-        <!-- Antenas horizontales -->
-        <div style="
-          position: absolute;
-          top: 4px;
-          left: 50%;
-          transform: translateX(-50%);
-          width: 12px;
-          height: 2px;
-          background-color: ${color};
-        "></div>
-        <div style="
-          position: absolute;
-          top: 8px;
-          left: 50%;
-          transform: translateX(-50%);
-          width: 8px;
-          height: 2px;
-          background-color: ${color};
-        "></div>
-        <!-- Base circular -->
-        <div style="
-          position: absolute;
-          bottom: 0px;
-          left: 50%;
-          transform: translateX(-50%);
-          width: 8px;
-          height: 4px;
-          background-color: ${color};
-          border-radius: 4px 4px 0 0;
-          border: 1px solid white;
-        "></div>
-      </div>`,
-      iconSize: [24, 24],
-      iconAnchor: [12, 22]
+      html: antenaSvg(34, 40),
+      iconSize: [34, 40],
+      iconAnchor: [17, 36],
+      popupAnchor: [0, -34]
     });
   }
 
@@ -184,10 +164,10 @@
       .addTo(map)
       .bindPopup(() => `📱 ${simulation ? $_('map.devicePopupSim') : $_('map.devicePopup')}`);
 
-    // Generar y agregar antenas de colores
+    // Generar y agregar las antenas
+    const antennaIcon = createAntennaIcon();
     const randomPoints = generateRandomPoints(lat, lng);
     randomPoints.forEach((point, index) => {
-      const antennaIcon = createAntennaIcon(point.color);
       L.marker([point.lat, point.lng], { icon: antennaIcon })
         .addTo(map)
         .bindPopup(() => `📡 ${$_('map.antennaPopup', { values: { n: index + 1 } })}`);
@@ -292,52 +272,8 @@
     
     <div class="legend-item">
       <div class="legend-icon">
-        <!-- Ícono de antena -->
-        <div style="
-          position: relative;
-          width: 20px;
-          height: 20px;
-        ">
-          <div style="
-            position: absolute;
-            bottom: 2px;
-            left: 50%;
-            transform: translateX(-50%);
-            width: 2px;
-            height: 12px;
-            background-color: #e74c3c;
-            border-radius: 1px;
-          "></div>
-          <div style="
-            position: absolute;
-            top: 3px;
-            left: 50%;
-            transform: translateX(-50%);
-            width: 10px;
-            height: 1px;
-            background-color: #e74c3c;
-          "></div>
-          <div style="
-            position: absolute;
-            top: 6px;
-            left: 50%;
-            transform: translateX(-50%);
-            width: 6px;
-            height: 1px;
-            background-color: #e74c3c;
-          "></div>
-          <div style="
-            position: absolute;
-            bottom: 0px;
-            left: 50%;
-            transform: translateX(-50%);
-            width: 6px;
-            height: 3px;
-            background-color: #e74c3c;
-            border-radius: 3px 3px 0 0;
-            border: 1px solid white;
-          "></div>
-        </div>
+        <!-- El mismo ícono que en el mapa (antenaSvg): un SVG fijo armado en este archivo. -->
+        {@html antenaSvg(17, 20)}
       </div>
       <span class="legend-text">{$_('map.antenna')}</span>
     </div>
@@ -380,6 +316,13 @@
 
   :global(.phone-marker .phone-halo-2) {
     animation-delay: 1.2s;
+  }
+
+  /* La antena (antenaSvg): sombra para despegarla del mapa; sin animación a propósito. */
+  :global(.antenna-marker .ant) {
+    display: block;
+    overflow: visible;
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.35));
   }
 
   @keyframes -global-phone-latido {
