@@ -46,6 +46,8 @@ const FLAGS = [
    'Segundos antes de mostrar el modal de compra, en modo normal.', 'Tiempos', 31],
   ['map-wait-time', 9, 'number', 'Permanencia en mapa (s)',
    'Segundos en el mapa antes de disparar la conversión map_wait.', 'Tiempos', 32],
+  ['gtm-delay', 4, 'number', 'Retraso de Tag Manager (s)',
+   'Segundos después de cargar la página que espera Tag Manager si la persona no la toca; con cualquier toque, tecla o scroll se carga en ese momento. 0 = de inmediato. Al volver de pagar se carga siempre de inmediato. Máximo 30.', 'Tiempos', 33],
 
   ['map-interaction', false, 'boolean', 'Conversión al interactuar con el mapa',
    'Dispara una conversión de compra cuando el usuario toca el mapa.', 'Conversiones', 40],

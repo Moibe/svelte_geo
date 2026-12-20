@@ -144,15 +144,17 @@ export async function handle({ event, resolve }) {
   const consentimiento = event.locals.consentimiento
   const regionIp = consentimiento?.regionIp
   // Se arman al reemplazar (solo las páginas HTML llevan los marcadores), no por cada request.
-  // El nivel de precio vigente (100/200) viaja a la capa de datos de Analytics para poder comparar niveles.
-  const nivelDePrecio = () => {
+  // El nivel de precio vigente (100/200) viaja a la capa de datos de Analytics para poder comparar niveles,
+  // y el retraso de Tag Manager (flag gtm-delay, en segundos) decide cuándo se carga.
+  const flagsDelArranque = () => {
     try {
-      return obtenerFlags().priceLevel
+      const f = obtenerFlags()
+      return { nivelDePrecio: f.priceLevel, retrasoGtm: f.gtmDelay }
     } catch {
-      return null
+      return {}
     }
   }
-  const scriptConsentimiento = () => (consentimiento ? scriptDeArranque({ regionIp, gtmId: GTM_ID, nivelDePrecio: nivelDePrecio() }) : '')
+  const scriptConsentimiento = () => (consentimiento ? scriptDeArranque({ regionIp, gtmId: GTM_ID, ...flagsDelArranque() }) : '')
   // El <noscript> de GTM solo para quien SEGURO está fuera de la región regulada: sin
   // JavaScript no hay forma de pedir consentimiento ni de leer la zona horaria.
   // (Ni para quien ya tiene una elección guardada: puede ser un rechazo hecho desde otra IP.)

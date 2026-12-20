@@ -170,5 +170,8 @@ idiomas. Si se cambia un texto, vale la pena repetir ese ciclo.
   ya no muestra una cifra falsa, pero el cobro no es el del país). Revisarlo en
   `/admin` y apagarlo si ya no se está probando.
 - **Rendimiento en móvil**: lo que más pesa son los scripts de Google (GTM, GA,
-  Ads), que ocupan el hilo principal alrededor de un segundo. Diferir su carga
-  mejoraría el LCP a costa de no contar a quien rebota en los primeros segundos.
+  Ads), que ocupan el hilo principal alrededor de un segundo. **Desde el
+  2026-12-19 su carga se retrasa** (flag `gtm-delay` en `/admin` → Tiempos, 4 s
+  por defecto, 0 = como antes): Tag Manager llega con la primera interacción o
+  N s después de `load`, y de inmediato a quien vuelve de pagar. El costo: no se
+  cuenta a quien se va sin tocar la página antes de ese plazo.

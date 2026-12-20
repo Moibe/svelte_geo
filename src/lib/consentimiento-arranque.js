@@ -40,6 +40,9 @@ import {
  * efecto es que no se carga GTM — nunca que se cargue sin permiso.
  */
 
+/** Tope del retraso de Tag Manager: más que esto ya no es «no competir con la carga», es dejar de medir. */
+export const RETRASO_GTM_MAXIMO_S = 30
+
 /** La ruta (src/routes/api/consentimiento) que renueva la cookie de la elección desde el servidor. */
 export const RUTA_COOKIE_SERVIDOR = '/api/consentimiento'
 
@@ -122,10 +125,18 @@ const PLANTILLA = `(function (w, d, c) {
   }
 
   /* ---- 3. Google Tag Manager ---- */
+  /* El inicio (gtm.js en la capa de datos) y la descarga del script van por separado: con el retraso, el
+     inicio se anota al arrancar, como siempre, y solo se aplaza la descarga. Así lo que la app empuje mientras
+     tanto queda DESPUÉS de gtm.js, en el mismo orden que sin retraso (es lo que pasa en una red lenta). */
+  function iniciarGTM() {
+    if (w.__gtmIniciado) return;
+    w.__gtmIniciado = true;
+    dl.push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' });
+  }
   function cargarGTM() {
     if (w.__gtmCargado) return;
+    iniciarGTM();
     w.__gtmCargado = true;
-    dl.push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' });
     var s = d.createElement('script');
     s.async = true;
     s.src = 'https://www.googletagmanager.com/gtm.js?id=' + c.gtm;
@@ -173,8 +184,10 @@ const PLANTILLA = `(function (w, d, c) {
   /* Quien vuelve de pagar no llegó «desde Stripe»: sin esto Analytics puede acreditar la compra a
      checkout.stripe.com y no a la campaña que trajo a la persona. Va aunque todavía no haya permiso (solo
      queda en la capa de datos de la página): si acepta después, Google ya lo encuentra puesto. */
-  if (String(d.referrer || '').indexOf('https://checkout.stripe.com/') === 0) gtag('set', 'ignore_referrer', true);
-  if (!requerido || (decision && (decision.a || decision.p))) cargarGTM();
+  var vieneDeStripe = String(d.referrer || '').indexOf('https://checkout.stripe.com/') === 0;
+  if (vieneDeStripe) gtag('set', 'ignore_referrer', true);
+  /* Si ya hay permiso, Tag Manager se carga más abajo (ver «cuándo se carga»), una vez que existe window.__consent. */
+  var cargaInicial = !requerido || !!(decision && (decision.a || decision.p));
 
   /* ---- lo que usa el resto de la aplicación ---- */
   var api = (w.__consent = {
@@ -265,6 +278,42 @@ const PLANTILLA = `(function (w, d, c) {
     }
   });
 
+  /* ---- cuándo se carga Tag Manager ----
+     Con c.retrasoGtm en 0 se carga de inmediato. Si no, espera a la primera interacción (toque, tecla, scroll,
+     mouse) o a que pasen c.retrasoGtm ms desde el evento load, lo que llegue primero: así sus ~1 s de trabajo
+     no compiten con la primera pintura de la página. Lo que la app empuje a la capa de datos mientras tanto
+     no se pierde: Tag Manager lo procesa al llegar. Quien vuelve de PAGAR lo tiene siempre de inmediato: la
+     compra es la conversión que más importa y esa persona puede cerrar la pestaña en cualquier momento.
+     Lo que carga GTM por una decisión de la persona (aplicar, sincronizar) tampoco espera. */
+  function hayPermiso() { return !api.requerido || !!(api.decision && (api.decision.a || api.decision.p)); }
+  function vieneDePagar() {
+    if (vieneDeStripe) return true;
+    try { return /[?&]payment=success(&|$)/.test(w.location.search || ''); } catch (e) { return false; }
+  }
+  function programarGTM() {
+    var senales = ['pointerdown', 'keydown', 'touchstart', 'scroll', 'mousemove'];
+    var hecho = false;
+    function ahora() {
+      if (hecho) return;
+      hecho = true;
+      for (var i = 0; i < senales.length; i++) { try { w.removeEventListener(senales[i], ahora, true); } catch (e) {} }
+      /* El permiso se vuelve a mirar AQUÍ: pudo retirarse mientras se esperaba (en esta pestaña o en otra). */
+      if (hayPermiso()) cargarGTM();
+    }
+    for (var j = 0; j < senales.length; j++) { w.addEventListener(senales[j], ahora, { capture: true, passive: true }); }
+    function arrancarReloj() { w.setTimeout(ahora, c.retrasoGtm); }
+    if (d.readyState === 'complete') arrancarReloj();
+    else w.addEventListener('load', arrancarReloj);
+  }
+  if (cargaInicial) {
+    if (!(c.retrasoGtm > 0) || vieneDePagar()) cargarGTM();
+    else {
+      iniciarGTM();
+      /* Si algo falla al programarlo, se carga ya: el retraso es una optimización, no puede costar la medición. */
+      try { programarGTM(); } catch (e) { cargarGTM(); }
+    }
+  }
+
   /* Las pestañas del mismo navegador se avisan por un canal; y, por si el canal no existe o la
      página estaba congelada, se contrasta al volver a verla. */
   var canal = null;
@@ -287,15 +336,20 @@ const PLANTILLA = `(function (w, d, c) {
 /**
  * El texto del <script> (con las etiquetas), listo para ir en el <head>.
  *
- * @param {{ regionIp: 'si'|'no'|'?', gtmId: string }} opciones
+ * `retrasoGtm` son SEGUNDOS (el flag gtm-delay): 0, ausente o inválido = Tag Manager se carga de inmediato,
+ * como siempre; el máximo es RETRASO_GTM_MAXIMO_S.
+ *
+ * @param {{ regionIp: 'si'|'no'|'?', gtmId: string, nivelDePrecio?: number, retrasoGtm?: number }} opciones
  * @returns {string}
  */
-export function scriptDeArranque({ regionIp, gtmId, nivelDePrecio }) {
+export function scriptDeArranque({ regionIp, gtmId, nivelDePrecio, retrasoGtm }) {
   const nivel = Number(nivelDePrecio)
+  const retraso = Number(retrasoGtm)
 
   const configuracion = {
     regionIp: ['si', 'no'].includes(regionIp) ? regionIp : '?',
     nivelDePrecio: Number.isFinite(nivel) && nivel > 0 ? nivel : 0,
+    retrasoGtm: Number.isFinite(retraso) && retraso > 0 ? Math.round(Math.min(retraso, RETRASO_GTM_MAXIMO_S) * 1000) : 0,
     gtm: String(gtmId),
     cookie: COOKIE_CONSENTIMIENTO,
     version: VERSION_CONSENTIMIENTO,

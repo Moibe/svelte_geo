@@ -198,7 +198,7 @@ como mexicano** (el respaldo era México).
 | Archivo | Qué hace |
 | --- | --- |
 | `src/lib/consentimiento.js` | Reglas **puras**: países, zonas horarias, cookie de elección, estados de Consent Mode. Lo usan servidor, script de arranque, componentes y pruebas. |
-| `src/lib/consentimiento-arranque.js` | El **script inline** del `<head>` (texto, no función): decide región, manda `default`/`update`, carga GTM, limpia lo de Google y deja `window.__consent`. Va en `%consent.script%` de `app.html`. |
+| `src/lib/consentimiento-arranque.js` | El **script inline** del `<head>` (texto, no función): decide región, manda `default`/`update`, carga GTM (con el retraso del flag `gtm-delay`: a la primera interacción o N s después de `load`, lo que llegue antes; de inmediato al volver de pagar o al aceptar en el aviso), limpia lo de Google y deja `window.__consent`. Va en `%consent.script%` de `app.html`. |
 | `src/lib/server/geoip.js`, `pais.js` | Lector de la base de países (recarga solo, valida antes de reemplazar) y la consulta por IP. |
 | `src/hooks.server.js` | Resuelve país y elección por request (`event.locals`), inyecta el script y el `<noscript>`, pone `Cache-Control: private`, precarga la base (`init`). |
 | `src/routes/+layout.server.js` / `+layout.svelte` | Pasan al navegador el estado ya resuelto y montan el aviso **primero en el DOM**. |

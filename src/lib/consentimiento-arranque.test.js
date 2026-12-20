@@ -17,7 +17,7 @@ import { ALMACENAMIENTO_DE_GOOGLE, COOKIES_DE_GOOGLE, noscriptDeGoogle, scriptDe
  * (Max-Age=0 borra), un dataLayer, la zona horaria que se le pida y un <head> donde
  * se anota qué scripts se piden. Así se prueba el texto que se envía, no una copia.
  */
-function ejecutar({ regionIp = '?', zona = '', cookies = {}, almacen = {}, search = '', protocolo = 'https:', host = 'geoservices.space', gtmId = 'GTM-PRUEBA', conFetch = false, jarra = null, bus = null, cookiesBloqueadas = false, referrer = '' } = {}) {
+function ejecutar({ regionIp = '?', zona = '', cookies = {}, almacen = {}, search = '', protocolo = 'https:', host = 'geoservices.space', gtmId = 'GTM-PRUEBA', conFetch = false, jarra = null, bus = null, cookiesBloqueadas = false, referrer = '', retrasoGtm = 0, readyState = 'complete' } = {}) {
   // `jarra` y `bus` se comparten entre dos llamadas para simular DOS PESTAÑAS del mismo navegador:
   // las cookies son de todas, y el canal de BroadcastChannel las comunica.
   const frasco = jarra ?? new Map(Object.entries(cookies))
@@ -47,8 +47,11 @@ function ejecutar({ regionIp = '?', zona = '', cookies = {}, almacen = {}, searc
     head: { appendChild: (el) => scriptsPedidos.push(el) },
     documentElement: { appendChild: (el) => scriptsPedidos.push(el) },
     visibilityState: 'visible',
+    readyState,
     addEventListener: (tipo, fn) => (manejadoresDocumento[tipo] ??= []).push(fn),
   }
+  // Reloj de mentira: anota los setTimeout para que la prueba decida cuándo «pasa el tiempo».
+  const temporizadores = []
 
   const recargas = []
   const sesion = new Map()
@@ -61,6 +64,7 @@ function ejecutar({ regionIp = '?', zona = '', cookies = {}, almacen = {}, searc
     addEventListener: (tipo, fn) => (manejadoresVentana[tipo] ??= []).push(fn),
     localStorage: { removeItem: (k) => localStorage.delete(k) },
     sessionStorage: { setItem: (k, v) => sesion.set(k, v) },
+    setTimeout: (fn, ms) => temporizadores.push({ fn, ms }),
   }
   if (bus) {
     // El mensaje llega a los OTROS canales con el mismo nombre, no al que lo manda.
@@ -92,7 +96,7 @@ function ejecutar({ regionIp = '?', zona = '', cookies = {}, almacen = {}, searc
   // Intl se reemplaza dentro del contexto para fijar la zona horaria.
   vm.runInContext(`Intl = { DateTimeFormat: function () { return { resolvedOptions: function () { return { timeZone: ${JSON.stringify(zona)} } } } } }`, contexto)
 
-  const html = scriptDeArranque({ regionIp, gtmId })
+  const html = scriptDeArranque({ regionIp, gtmId, retrasoGtm })
   const codigo = html.replace(/^<script>/, '').replace(/<\/script>$/, '')
   vm.runInContext(codigo, contexto)
 
@@ -117,6 +121,9 @@ function ejecutar({ regionIp = '?', zona = '', cookies = {}, almacen = {}, searc
     scriptsPedidos,
     eventos,
     dataLayer,
+    temporizadores,
+    // Cuántas veces se pidió gtm.js HASTA AHORA (gtmCargado es la foto al terminar el arranque).
+    vecesGtm: () => scriptsPedidos.filter((s) => String(s.src || '').includes('googletagmanager.com/gtm.js')).length,
     consent: ventana.__consent,
     gtmCargado: scriptsPedidos.some((s) => String(s.src || '').includes('googletagmanager.com/gtm.js')),
     comandosConsent: dataLayer.filter((e) => Array.isArray(e) && e[0] === 'consent'),
@@ -758,4 +765,114 @@ test('el nivel de precio se publica en la capa de datos ANTES de cargar Google, 
   for (const malo of [null, undefined, 0, -5, 'abc', NaN]) {
     assert.equal(con(malo).some((e) => e && 'price_level' in e), false, `no se publica ${String(malo)}`)
   }
+})
+
+// ---- Retraso de Tag Manager (flag gtm-delay) ----
+const tocar = (r, tipo = 'pointerdown') => (r.manejadoresVentana[tipo] || []).forEach((fn) => fn())
+const pasarElTiempo = (r) => r.temporizadores.splice(0).forEach((t) => t.fn())
+
+test('retraso: sin tocar la página, Tag Manager espera los segundos del flag (contados desde load) y luego se carga una vez', () => {
+  const r = ejecutar({ regionIp: 'no', retrasoGtm: 4 })
+
+  assert.equal(r.vecesGtm(), 0, 'no se carga al arrancar')
+  assert.equal(r.temporizadores.length, 1)
+  assert.equal(r.temporizadores[0].ms, 4000, 'el flag está en segundos; el reloj, en ms')
+
+  pasarElTiempo(r)
+  assert.equal(r.vecesGtm(), 1)
+  tocar(r)
+  assert.equal(r.vecesGtm(), 1, 'un toque después no lo pide otra vez')
+  assert.equal(leerDataLayer(r.ventana).filter((e) => e && e.event === 'gtm.js').length, 1)
+})
+
+test('retraso: si la página aún no termina de cargar, el reloj arranca en el evento load', () => {
+  const r = ejecutar({ regionIp: 'no', retrasoGtm: 4, readyState: 'loading' })
+
+  assert.equal(r.temporizadores.length, 0, 'todavía no corre el reloj')
+  r.manejadoresVentana.load.forEach((fn) => fn())
+  assert.equal(r.temporizadores.length, 1)
+  pasarElTiempo(r)
+  assert.equal(r.vecesGtm(), 1)
+})
+
+test('retraso: cualquier interacción lo carga en ese momento, sin esperar al reloj', () => {
+  for (const tipo of ['pointerdown', 'keydown', 'touchstart', 'scroll', 'mousemove']) {
+    const r = ejecutar({ regionIp: 'no', retrasoGtm: 4 })
+    tocar(r, tipo)
+    assert.equal(r.vecesGtm(), 1, `${tipo} lo carga`)
+    pasarElTiempo(r)
+    assert.equal(r.vecesGtm(), 1, `${tipo}: el reloj ya no lo pide otra vez`)
+  }
+})
+
+test('retraso: quien vuelve de pagar lo tiene de inmediato (la compra no puede esperar)', () => {
+  const porUrl = ejecutar({ regionIp: 'no', retrasoGtm: 4, search: '?payment=success&session_id=cs_live_abc' })
+  assert.equal(porUrl.gtmCargado, true, '?payment=success')
+
+  const porReferrer = ejecutar({ regionIp: 'no', retrasoGtm: 4, referrer: 'https://checkout.stripe.com/c/pay/cs_live_abc' })
+  assert.equal(porReferrer.gtmCargado, true, 'llega desde checkout.stripe.com')
+
+  // Cancelar el pago no es una compra: espera como cualquier visita.
+  const cancelo = ejecutar({ regionIp: 'no', retrasoGtm: 4, search: '?payment=cancelled' })
+  assert.equal(cancelo.gtmCargado, false)
+  // Un parámetro que solo se parece tampoco cuenta.
+  assert.equal(ejecutar({ regionIp: 'no', retrasoGtm: 4, search: '?xpayment=success' }).gtmCargado, false)
+})
+
+test('retraso: en la región regulada sin elección no se programa nada; aceptar lo carga al instante', () => {
+  const r = ejecutar({ regionIp: 'si', zona: 'Europe/Berlin', retrasoGtm: 4 })
+
+  assert.equal(r.temporizadores.length, 0)
+  tocar(r)
+  assert.equal(r.vecesGtm(), 0, 'tocar la página no es dar permiso')
+
+  r.consent.aplicar(true, false)
+  assert.equal(r.vecesGtm(), 1, 'la decisión de la persona no espera al retraso')
+})
+
+test('retraso: si el permiso se retira mientras se espera, el reloj ya no carga nada', () => {
+  const jarra = new Map(Object.entries(cookieDe(true, true)))
+  const r = ejecutar({ regionIp: 'si', zona: 'Europe/Berlin', retrasoGtm: 4, jarra })
+  assert.equal(r.vecesGtm(), 0, 'con permiso guardado también espera')
+
+  // Otra pestaña cambia la elección a «rechazar todo»; esta lo nota al sincronizar.
+  for (const [k, v] of Object.entries(cookieDe(false, false))) jarra.set(k, v)
+  r.consent.sincronizar()
+  assert.deepEqual(r.recargas, [], 'Google aún no estaba en memoria: no hace falta recargar')
+
+  pasarElTiempo(r)
+  tocar(r)
+  assert.equal(r.vecesGtm(), 0)
+})
+
+test('retraso: 0, ausente o inválido = de inmediato, como siempre; el máximo es 30 s', () => {
+  for (const valor of [0, undefined, null, -3, 'abc', NaN]) {
+    assert.equal(ejecutar({ regionIp: 'no', retrasoGtm: valor }).gtmCargado, true, `con ${String(valor)}`)
+  }
+  const r = ejecutar({ regionIp: 'no', retrasoGtm: 999 })
+  assert.equal(r.temporizadores[0].ms, 30000)
+})
+
+test('retraso: gtm.js se anota al arrancar (mismo orden que sin retraso); solo se aplaza la descarga', () => {
+  const r = ejecutar({ regionIp: 'no', retrasoGtm: 4 })
+  assert.equal(r.dataLayer.filter((e) => e && e.event === 'gtm.js').length, 1, 'el inicio ya está en la capa de datos')
+  assert.equal(r.vecesGtm(), 0, 'pero el script todavía no se pidió')
+
+  r.ventana.dataLayer.push({ event: 'algo_de_la_app' })
+  pasarElTiempo(r)
+  const dl = leerDataLayer(r.ventana)
+  const posApp = dl.findIndex((e) => e && e.event === 'algo_de_la_app')
+  const posGtm = dl.findIndex((e) => e && e.event === 'gtm.js')
+  assert.ok(posGtm >= 0 && posApp > posGtm, 'lo de la app queda después de gtm.js')
+  assert.equal(dl.filter((e) => e && e.event === 'gtm.js').length, 1, 'cargar el script no repite el inicio')
+})
+
+test('retraso: si se retira el permiso mientras espera y luego se vuelve a aceptar, gtm.js no se repite', () => {
+  const jarra = new Map(Object.entries(cookieDe(true, true)))
+  const r = ejecutar({ regionIp: 'si', zona: 'Europe/Berlin', retrasoGtm: 4, jarra })
+  for (const [k, v] of Object.entries(cookieDe(false, false))) jarra.set(k, v)
+  r.consent.sincronizar()
+  r.consent.aplicar(true, true)
+  assert.equal(r.vecesGtm(), 1)
+  assert.equal(leerDataLayer(r.ventana).filter((e) => e && e.event === 'gtm.js').length, 1)
 })
