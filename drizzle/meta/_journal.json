@@ -15,6 +15,13 @@
       "when": 1797965408445,
       "tag": "0001_military_gauntlet",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1797970428505,
+      "tag": "0002_sleepy_celestials",
+      "breakpoints": true
     }
   ]
 }

@@ -3,8 +3,8 @@
  * navegador anota cada evento (visitas, búsquedas, permanencias en el mapa, clics en «Comprar»…)
  * y el servicio de avisos de Stripe anota cada compra cobrada.
  *
- * Sirve para una sola cosa: reconstruir qué hizo en el sitio quien terminó comprando, para la
- * fila de cada venta de /admin/ventas.
+ * Sirve para una sola cosa: reconstruir qué hizo en el sitio quien llegó a la pantalla de pago,
+ * pagara o no, para su fila de /admin/ventas.
  *
  * CÓMO SE LEE
  *
@@ -16,14 +16,13 @@
  *
  * La ruta es la del servidor (/root/data/geospace/geospace.db); TRACKING_DB_PATH la cambia sin
  * tocar código (en desarrollo local, apuntando a una copia). Sin el archivo nada se rompe: la
- * lectura responde «sin acceso» y la fila de la venta queda marcada para completarse después.
+ * lectura responde «sin acceso» y la fila queda marcada para completarse después.
  *
  * QUÉ SE LEE Y QUÉ NO
  *
- * De cada evento solo sale lo que la fila de la venta necesita. NO se leen el número de teléfono
- * escrito en el simulador ni las coordenadas (ni las del mapa, ni las de la IP, ni las del GPS),
- * y de los identificadores de clic de anuncios (gclid, fbclid) solo se lee SI los había, nunca
- * su valor.
+ * De cada evento solo sale lo que la fila necesita. NO se leen el número de teléfono escrito en
+ * el simulador ni las coordenadas (ni las del mapa, ni las de la IP, ni las del GPS), y de los
+ * identificadores de clic de anuncios (gclid, fbclid) solo se lee SI los había, nunca su valor.
  *
  * Este módulo no importa $env, para poder probarlo con `node --test` sobre un archivo temporal.
  */
@@ -32,7 +31,7 @@ import Database from 'better-sqlite3'
 /** Donde vive la base en el servidor (ver connection.py de la API de tracking). */
 export const RUTA_POR_DEFECTO = '/root/data/geospace/geospace.db'
 
-const COLUMNAS = `
+const COLUMNAS_FIJAS = `
   id, type, timestamp_utc, created_at, timestamp_user, ga_client_id, stripe_id,
   language, country_iso, country_code, search_method, ip_detection_iso_code,
   (gps_detection_lat IS NOT NULL OR gps_detection_iso_code IS NOT NULL) AS con_gps,
@@ -41,6 +40,29 @@ const COLUMNAS = `
   (fbclid IS NOT NULL AND fbclid <> '') AS con_fbclid
 `
 
+/**
+ * La clase de dispositivo (ver $lib/dispositivo.js). Son columnas que se agregaron después a esa
+ * base: mientras no las tenga, todo se lee igual y ese dato va vacío.
+ */
+const COLUMNAS_DE_DISPOSITIVO = ['device_type', 'device_os', 'device_browser']
+
+/** Los nombres de las columnas que la tabla tiene hoy (vacío si la tabla no existe). */
+function columnasQueHay(base) {
+  return new Set(
+    base
+      .prepare('PRAGMA table_info(map_interactions)')
+      .all()
+      .map((columna) => columna.name)
+  )
+}
+
+function columnasPorLeer(base) {
+  const hay = columnasQueHay(base)
+  const deDispositivo = COLUMNAS_DE_DISPOSITIVO.map((nombre) => (hay.has(nombre) ? nombre : `NULL AS ${nombre}`))
+
+  return `${COLUMNAS_FIJAS}, ${deDispositivo.join(', ')}`
+}
+
 /** 'AAAA-MM-DDTHH:MM:SS' (UTC, sin zona: así guarda las fechas esa base) -> milisegundos, o null. */
 function instante(texto) {
   if (!texto) return null
@@ -48,28 +70,46 @@ function instante(texto) {
   return Number.isFinite(ms) ? ms : null
 }
 
+/**
+ * Hasta cuánto puede llegar un evento DESPUÉS de la hora que dice el navegador y seguir
+ * contando como recién ocurrido (ver `momentoDe`).
+ */
+export const TOLERANCIA_DEL_RELOJ = 15 * 60 * 1000
+
+/**
+ * Cuándo ocurrió un evento, a partir de sus dos horas: la que dijo el navegador (`dicho`, el
+ * reloj del dispositivo) y la de llegada al servidor (`recibido`).
+ *
+ * Manda la de llegada, que es la del servidor: el reloj de un dispositivo puede ir adelantado o
+ * atrasado (se han visto de dos minutos, y de un día entero), y la hora del servidor es además
+ * la misma que usa Stripe para la sesión de pago, que es contra la que se compara todo. La
+ * excepción es un evento que «llegó» mucho después de cuando dice que ocurrió: eso no es un
+ * reloj atrasado, es una fila anotada después (las importadas de la base anterior llevan como
+ * llegada el día en que se importaron). Para esas vale la hora del navegador.
+ *
+ * @param {number | null} dicho
+ * @param {number | null} recibido
+ */
+export function momentoDe(dicho, recibido) {
+  if (recibido === null) return dicho
+  if (dicho === null) return recibido
+
+  return recibido - dicho > TOLERANCIA_DEL_RELOJ ? dicho : recibido
+}
+
 const HORA_DEL_USUARIO = /^[0-9]{4}-[0-9]{2}-[0-9]{2}T([0-9]{2}:[0-9]{2})/
 const ZONA_DEL_USUARIO = /[(]([^)]+)[)]/
 
-/**
- * Una fila de la base -> el evento como lo usa $lib/server/ventas.js.
- *
- * Cada evento trae dos horas: la que dijo el navegador (`timestamp_utc`, el reloj del
- * dispositivo) y la de llegada al servidor (`created_at`). Ninguna sirve sola: un dispositivo
- * con el reloj adelantado pone sus eventos en el futuro, y las filas importadas de la base
- * anterior tienen como llegada el día en que se importaron. `momento` es la MENOR de las dos,
- * que acierta en ambos casos.
- */
+/** Una fila de la base -> el evento como lo usa $lib/server/ventas.js. */
 function evento(fila) {
   const dicho = instante(fila.timestamp_utc)
   const recibido = instante(fila.created_at)
-  const horas = [dicho, recibido].filter((ms) => ms !== null)
   const local = String(fila.timestamp_user ?? '')
 
   return {
     id: fila.id,
     tipo: fila.type,
-    momento: horas.length ? Math.min(...horas) : null,
+    momento: momentoDe(dicho, recibido),
     dicho,
     recibido,
     persona: fila.ga_client_id || null,
@@ -89,6 +129,9 @@ function evento(fila) {
     conFbclid: Boolean(fila.con_fbclid),
     zona: ZONA_DEL_USUARIO.exec(local)?.[1] ?? null,
     horaLocal: HORA_DEL_USUARIO.exec(local)?.[1] ?? null,
+    dispositivo: fila.device_type || null,
+    sistema: fila.device_os || null,
+    navegador: fila.device_browser || null,
   }
 }
 
@@ -104,7 +147,7 @@ export function crearLectorDeActividad({ ruta = RUTA_POR_DEFECTO, abrir = abrirS
   let ultimaSalud = null
 
   /**
-   * La actividad de quien hizo cada pago.
+   * La actividad de quien llegó a cada pantalla de pago.
    *
    * Para cada sesión de pago devuelve los eventos que llevan su número (la compra anotada por
    * el servicio de avisos y la anotada por el navegador al volver) y TODOS los eventos de esa
@@ -120,16 +163,20 @@ export function crearLectorDeActividad({ ruta = RUTA_POR_DEFECTO, abrir = abrirS
     try {
       base = abrir(ruta)
 
-      const porSesion = base.prepare(`SELECT ${COLUMNAS} FROM map_interactions WHERE stripe_id = ? ORDER BY id`)
-      const porPersona = base.prepare(`SELECT ${COLUMNAS} FROM map_interactions WHERE ga_client_id = ? ORDER BY id`)
+      const columnas = columnasPorLeer(base)
+      const porSesion = base.prepare(`SELECT ${columnas} FROM map_interactions WHERE stripe_id = ? ORDER BY id`)
+      const porPersona = base.prepare(`SELECT ${columnas} FROM map_interactions WHERE ga_client_id = ? ORDER BY id`)
       const resultado = new Map()
+      // Quien llegó varias veces a la pantalla de pago tiene varias sesiones: sus eventos se leen una vez.
+      const yaLeidas = new Map()
 
       for (const sesion of sesiones) {
         const deLaSesion = porSesion.all(sesion.id).map(evento)
         const persona = sesion.persona || deLaSesion.find((e) => e.persona)?.persona || null
-        const eventos = persona ? porPersona.all(persona).map(evento) : []
 
-        resultado.set(sesion.id, { persona, eventos, deLaSesion })
+        if (persona && !yaLeidas.has(persona)) yaLeidas.set(persona, porPersona.all(persona).map(evento))
+
+        resultado.set(sesion.id, { persona, eventos: persona ? yaLeidas.get(persona) : [], deLaSesion })
       }
 
       return { estado: 'ok', porSesion: resultado }
@@ -146,23 +193,28 @@ export function crearLectorDeActividad({ ruta = RUTA_POR_DEFECTO, abrir = abrirS
   }
 
   /**
-   * ¿Se puede leer la base? Para /api/health. La respuesta se guarda un minuto: un monitoreo
-   * que pregunte seguido no abre el archivo cada vez.
+   * ¿Se puede leer la base? ¿Ya guarda la clase de dispositivo? Para /api/health. La respuesta
+   * se guarda un minuto: un monitoreo que pregunte seguido no abre el archivo cada vez.
    *
-   * @returns {{ legible: boolean }}
+   * @returns {{ legible: boolean, dispositivo: boolean }}
    */
   function salud() {
-    if (ultimaSalud && ahora() - ultimaSalud.en < 60_000) return { legible: ultimaSalud.legible }
+    if (ultimaSalud && ahora() - ultimaSalud.en < 60_000) return { legible: ultimaSalud.legible, dispositivo: ultimaSalud.dispositivo }
 
     let base = null
     let legible = false
+    let dispositivo = false
 
     try {
       base = abrir(ruta)
       base.prepare('SELECT 1 FROM map_interactions LIMIT 1').get()
       legible = true
+
+      const hay = columnasQueHay(base)
+      dispositivo = COLUMNAS_DE_DISPOSITIVO.every((nombre) => hay.has(nombre))
     } catch {
       legible = false
+      dispositivo = false
     } finally {
       try {
         base?.close()
@@ -171,8 +223,8 @@ export function crearLectorDeActividad({ ruta = RUTA_POR_DEFECTO, abrir = abrirS
       }
     }
 
-    ultimaSalud = { legible, en: ahora() }
-    return { legible }
+    ultimaSalud = { legible, dispositivo, en: ahora() }
+    return { legible, dispositivo }
   }
 
   return { leer, salud }

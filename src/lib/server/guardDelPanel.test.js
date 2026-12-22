@@ -42,6 +42,17 @@ test('destinoSinSesion: quien quiso cerrar una sesión que ya no tenía va al lo
   assert.equal(destinoSinSesion({ metodo: 'GET', pathname: '/admin/ventas', search: '', idDeRuta: '/admin/(panel)/ventas' }), '/admin/login?volver=%2Fadmin%2Fventas')
 })
 
+test('destinoSinSesion: quien pidió una descarga vuelve a la página que la ofrece, no al archivo', () => {
+  const descarga = { pathname: '/admin/ventas/descargar', search: '?archivo=csv', idDeRuta: '/admin/(panel)/ventas/descargar' }
+
+  assert.equal(destinoSinSesion({ metodo: 'GET', ...descarga }), '/admin/login?volver=%2Fadmin%2Fventas')
+  assert.equal(destinoSinSesion({ metodo: 'POST', ...descarga }), '/admin/login?volver=%2Fadmin%2Fventas')
+  // Escrita de otra forma llega a la misma ruta, y se decide igual.
+  assert.equal(destinoSinSesion({ metodo: 'GET', ...descarga, pathname: '/%61dmin/ventas/descargar' }), '/admin/login?volver=%2Fadmin%2Fventas')
+  // Un id con nombre de algo heredado no encuentra nada.
+  assert.equal(destinoSinSesion({ metodo: 'GET', pathname: '/admin/x', search: '', idDeRuta: 'constructor' }), '/admin/login?volver=%2Fadmin%2Fx')
+})
+
 test('destinoSinSesion: el destino es siempre una ruta interna que el login acepta', () => {
   for (const pathname of ['/admin', '/admin/ventas', '/%61dmin', '/admin/me']) {
     const destino = destinoSinSesion({ metodo: 'GET', pathname, search: '?a=1&b=2' })

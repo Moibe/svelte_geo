@@ -141,30 +141,36 @@ export function crearLectorDeSesiones({
 }
 
 /**
- * Las sesiones de este sitio que YA se pagaron: las ventas. Es lo que alimenta /admin/ventas.
+ * Todas las sesiones de pago de este sitio creadas en un periodo, terminaran como terminaran:
+ * las pagadas (las ventas), las que vencieron sin pago y las que siguen abiertas. Es lo que
+ * alimenta /admin/ventas.
  *
- * A diferencia del lector de arriba no tiene fecha de corte fija ni guarda nada en memoria:
- * Stripe filtra por estado (`status=complete`), así que solo viajan las sesiones completadas
- * —que son pocas— y se puede leer todo el historial. `desde` (milisegundos) acota la lectura a
- * las creadas a partir de ese momento, para no volver a pedir las que ya están anotadas.
+ * A diferencia del lector de arriba no tiene fecha de corte fija ni guarda nada en memoria.
+ * `desde` y `hasta` (milisegundos) acotan por fecha de creación; sin ellos se lee todo el
+ * historial. Stripe entrega de la más nueva a la más vieja, de a 100: si hay más de las que caben
+ * en `maxPaginas`, la lectura se corta, lo avisa (`incompleto`) y dice hasta dónde llegó
+ * (`faltaHasta`: de esa fecha hacia atrás queda sin leer), para poder seguir en otra pasada.
  *
- * Una sesión completada con un medio de pago que confirma después (payment_status 'unpaid')
- * todavía no es una venta y no se devuelve.
+ * Una sesión completada con un medio de pago que confirma después (payment_status 'unpaid',
+ * estado 'pendiente') todavía no es ni una venta ni un abandono, y no se devuelve. Hoy no hay
+ * ningún medio de pago así activo; si se activa uno (OXXO), revisar esto.
  *
- * @param {{ clave?: string, fetchFn?: typeof fetch, timeoutMs?: number, desde?: number | null, maxPaginas?: number }} opciones
- * @returns {Promise<{ estado: 'sin-llave' | 'error' } | { estado: 'ok', sesiones: ReturnType<typeof resumida>[], incompleto: boolean }>}
+ * @param {{ clave?: string, fetchFn?: typeof fetch, timeoutMs?: number, desde?: number | null, hasta?: number | null, maxPaginas?: number }} opciones
+ * @returns {Promise<{ estado: 'sin-llave' | 'error' } | { estado: 'ok', sesiones: ReturnType<typeof resumida>[], incompleto: boolean, faltaHasta: number | null }>}
  */
-export async function leerSesionesPagadas({ clave = '', fetchFn = fetch, timeoutMs = 8000, desde = null, maxPaginas = 30 } = {}) {
+export async function leerSesionesDelSitio({ clave = '', fetchFn = fetch, timeoutMs = 8000, desde = null, hasta = null, maxPaginas = 50 } = {}) {
   if (!clave.trim()) return { estado: 'sin-llave' }
 
   try {
     const sesiones = []
     let despuesDe = null
     let incompleto = false
+    let faltaHasta = null
 
     for (let pagina = 1; ; pagina++) {
-      const consulta = new URLSearchParams({ limit: String(POR_PAGINA), status: 'complete' })
+      const consulta = new URLSearchParams({ limit: String(POR_PAGINA) })
       if (Number.isFinite(desde)) consulta.set('created[gte]', String(Math.floor(desde / 1000)))
+      if (Number.isFinite(hasta)) consulta.set('created[lte]', String(Math.floor(hasta / 1000)))
       if (despuesDe) consulta.set('starting_after', despuesDe)
 
       const respuesta = await fetchFn(`${URL_SESIONES}?${consulta}`, {
@@ -178,8 +184,10 @@ export async function leerSesionesPagadas({ clave = '', fetchFn = fetch, timeout
 
       for (const sesion of lote) {
         if (sesion.metadata?.sitio !== SITIO) continue
-        if (estadoDe(sesion) !== 'pagada') continue
-        sesiones.push(resumida(sesion))
+
+        const resumen = resumida(sesion)
+        if (resumen.estado === 'pendiente') continue
+        sesiones.push(resumen)
       }
 
       const ultima = lote[lote.length - 1]
@@ -187,14 +195,15 @@ export async function leerSesionesPagadas({ clave = '', fetchFn = fetch, timeout
 
       if (pagina >= maxPaginas) {
         incompleto = true
+        faltaHasta = ultima.created * 1000
         break
       }
       despuesDe = ultima.id
     }
 
-    return { estado: 'ok', sesiones, incompleto }
+    return { estado: 'ok', sesiones, incompleto, faltaHasta }
   } catch (e) {
-    console.error(`[ventas] No se pudieron leer las ventas de Stripe: ${e?.message ?? e}`)
+    console.error(`[ventas] No se pudieron leer las sesiones de pago de Stripe: ${e?.message ?? e}`)
     return { estado: 'error' }
   }
 }

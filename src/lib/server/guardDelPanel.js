@@ -35,6 +35,13 @@ export const RUTA_DE_LOGIN = '/admin/login'
 /** Cerrar sesión: quien llega ahí sin sesión ya está fuera, y no tiene a dónde «volver». */
 const RUTA_DE_LOGOUT = '/admin/logout'
 
+/**
+ * Rutas del panel que no pintan una página sino que bajan un archivo, y la página desde la que
+ * se piden. Después de entrar no se «vuelve» a la descarga (el navegador bajaría el archivo y se
+ * quedaría mostrando el login): se vuelve a su página.
+ */
+const DESCARGAS = { '/admin/(panel)/ventas/descargar': '/admin/ventas' }
+
 /** @param {string | null | undefined} idDeRuta `event.route.id` */
 export function esRutaDelPanel(idDeRuta) {
   return typeof idDeRuta === 'string' && (idDeRuta === '/admin' || idDeRuta.startsWith('/admin/'))
@@ -49,8 +56,9 @@ export function pideSesion(idDeRuta) {
  * A dónde se manda a quien llega sin sesión: al login, que después lo regresa a donde iba.
  *
  * Solo una lectura se puede repetir después de entrar. Una acción (POST) no: se regresa a la
- * página, sin el `?/accion`. Y quien quiso cerrar una sesión que ya no tenía va al login a
- * secas: «volver» a /admin/logout sería abrir con GET una ruta que solo acepta POST.
+ * página, sin el `?/accion`. Quien quiso cerrar una sesión que ya no tenía va al login a
+ * secas: «volver» a /admin/logout sería abrir con GET una ruta que solo acepta POST. Y quien
+ * pidió una descarga vuelve a la página que la ofrece.
  *
  * @param {{ metodo: string, pathname: string, search: string, idDeRuta?: string | null }} peticion
  */
@@ -58,7 +66,8 @@ export function destinoSinSesion({ metodo, pathname, search, idDeRuta = null }) 
   if (idDeRuta === RUTA_DE_LOGOUT) return RUTA_DE_LOGIN
 
   const esLectura = metodo === 'GET' || metodo === 'HEAD'
-  const volver = esLectura ? pathname + search : pathname
+  const esDescarga = typeof idDeRuta === 'string' && Object.hasOwn(DESCARGAS, idDeRuta)
+  const volver = esDescarga ? DESCARGAS[idDeRuta] : esLectura ? pathname + search : pathname
 
   return `${RUTA_DE_LOGIN}?volver=${encodeURIComponent(volver)}`
 }

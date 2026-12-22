@@ -145,6 +145,7 @@ existiera el aviso.
 | `<noscript>` de GTM | — | solo se emite si la IP es **seguramente** de fuera de la región (sin JS no hay cómo pedir permiso) |
 | Registro propio `logConversion` → `/track/api/map-interactions` (15 tipos de evento) | analítica | no se manda **nada** (ni a la consola) |
 | `gclid` / `fbclid` dentro de ese registro y de `conversion_context` | publicidad | se omiten (en el dispositivo y en el registro) |
+| Clase de dispositivo dentro de ese registro (`device_type`, `device_os`, `device_browser`: tres etiquetas de lista fija que calcula el navegador en `dispositivo.js`; nunca el «user agent», ni versión, ni modelo, ni tamaño de pantalla) | analítica | no se calculan ni se mandan (van dentro del mismo evento) |
 | `getGAClientId()` (lee `_ga`) | analítica | devuelve `null` (no se lee la cookie) |
 | localStorage `last_phone_number`, `conversion_context`, `pending_checkout`, `geo_cache_<país>_<teléfono>` | analítica | **no se guardan en el dispositivo**; quedan en memoria mientras la página siga abierta, y **pasan al dispositivo si la persona acepta después** (`promoverMemoria`: aceptar con la ventana de pago ya abierta no deja la compra sin su contexto) |
 | localStorage `purchase_data` | analítica **o** publicidad | ídem |
@@ -322,19 +323,33 @@ Tag Assistant (<https://tagassistant.google.com>) con `?cookies=preview`.
    `/admin/ventas`). Los registros de una persona se localizan por el número que escribió en
    el simulador o por su identificador de analítica (la cookie `_ga`), como dice la política.
    En este orden:
-   1. En la base de actividad (`geospace-track`, tabla `map_interactions`): borrar sus filas,
+   1. Abrir `/admin/ventas` y pulsar «Actualizar», las veces que haga falta hasta que la página
+      no muestre ningún aviso sobre la lectura de Stripe (ni que no respondió, ni que quedaron
+      llegadas sin leer). Así todas las llegadas de esa persona a la pantalla de pago quedan
+      anotadas ANTES de vaciarles el identificador: una que se anotara después entraría con el
+      identificador que Stripe conserva en la sesión de pago.
+   2. En la base de actividad (`geospace-track`, tabla `map_interactions`): borrar sus filas,
       como hasta ahora (incluidas las de su compra, que llevan el mismo identificador).
-   2. En la base de esta app, tabla `ventas`: la fila de cada venta suya guarda ese
-      identificador en la columna `persona` y, dentro de `fila`, lo que hizo antes de comprar.
-      No se borra la fila (la siguiente lectura de Stripe la volvería a anotar, con el
-      identificador que Stripe conserva en el pago); se le vacía el identificador y se marca
-      sin terminar:
+   3. En la base de esta app, tabla `ventas`: hay una fila por cada vez que esa persona llegó a
+      la pantalla de pago, **pagara o no**. Cada una guarda ese identificador en la columna
+      `persona` y, dentro de `fila`, el resumen de lo que hizo en el sitio (lo de antes de
+      pulsar «Comprar», si volvió después y desde qué clase de dispositivo). No se borran las
+      filas (la siguiente lectura de Stripe las volvería a anotar, con el identificador que
+      Stripe conserva en la sesión de pago); se les vacía el identificador y se marcan sin
+      terminar:
       `UPDATE ventas SET persona = NULL, completa = 0 WHERE persona = '<identificador>';`
-   3. Abrir `/admin/ventas` y pulsar «Actualizar»: esas filas se rearman solas, ya sin el
-      recorrido, el origen ni el contexto (quedan con la marca «Sin recorrido»). De la venta se
-      conserva lo que no identifica a nadie: cuándo fue, cuánto se cobró y con qué banderas.
+   4. Volver a `/admin/ventas` y pulsar «Actualizar»: esas filas se rearman solas, ya sin el
+      recorrido, el origen ni el contexto, y hay que comprobarlo en sus tarjetas (quedan con la
+      marca «Sin recorrido»). Una fila sin identificador pierde su recorrido en esa pasada
+      aunque la base de actividad no se deje leer en ese momento. De cada llegada se conserva
+      lo que dice la política: cuándo fue, cuánto se cobró o se iba a cobrar y en qué moneda,
+      el país de facturación si pagó y el número de la sesión de Stripe (más si terminó en
+      pago y con qué banderas estaba el sitio).
 
-   Si se hace el paso 2 antes que el 1, la fila se rearma con lo que todavía hay en la base de
-   actividad y recupera el identificador: el orden importa. Las descargas de `/admin/ventas`
-   (CSV y JSON) nunca llevan el identificador, pero una copia descargada ANTES de la solicitud
-   sí conserva el recorrido de esa venta: hay que volver a descargarla.
+   Si se vacía el identificador (paso 3) antes de borrar la actividad (paso 2), la fila de una
+   venta se rearma con lo que todavía hay en la base de actividad y recupera el identificador
+   (lo trae la fila de su compra): el orden importa. Las descargas de `/admin/ventas` (CSV y
+   JSON) nunca llevan el identificador, pero salen de lo guardado sin volver a leer nada: una
+   copia descargada antes del paso 4 conserva el recorrido de esas llegadas, y hay que volver
+   a descargarla. Si esa persona llega otra vez a la pantalla de pago después de la solicitud,
+   esa llegada nueva se anota como cualquier otra.

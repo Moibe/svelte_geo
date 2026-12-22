@@ -12,16 +12,20 @@ import {
   csvDeVentas,
   jsonDeVentas,
   nombreDeArchivo,
+  nombreDeDispositivo,
+  resumenDeResultados,
   rotuloDeEvento,
 } from './ventasFormato.js'
 
 const veces = (extra = {}) => ({ ...Object.fromEntries(TIPOS_DE_EVENTO.map((t) => [t, 0])), ...extra })
 
+/** Una fila como sale de la vista (armarVistaDeVentas): una venta, salvo que se cambie algo. */
 function fila(cambios = {}) {
   return {
-    version: 1,
-    venta: {
+    version: 2,
+    pago: {
       clave: 'g7H8i9J0kLmN',
+      resultado: 'pagada',
       fecha_utc: '2026-12-22T04:05:06Z',
       dia: '2026-12-21',
       hora: '22:05',
@@ -32,11 +36,14 @@ function fila(cambios = {}) {
       volvio_al_sitio: true,
       segundos_hasta_pagar: 210,
       segundos_hasta_volver: null,
+      intentos_anteriores: 1,
+      compro_despues: false,
     },
     banderas: { sell: true, 'price-level': 100, 'price-test': '', 'safe-mode': null },
     recorrido: {
       estado: 'conocido',
       eventos: 5,
+      clic_anotado: true,
       veces: veces({ ad_visit: 1, phone_search: 2, sell_pop: 1, buy_click: 1 }),
       primera_actividad_utc: '2026-12-22T04:00:00Z',
       minutos_desde_la_primera_actividad: 5,
@@ -68,9 +75,27 @@ function fila(cambios = {}) {
       con_gclid: true,
       con_fbclid: false,
     },
-    contexto: { idioma: 'es', pais: 'MX', lada: 52, metodo_de_busqueda: 'phone', pais_por_ip: null, uso_gps: false, zona_horaria: 'America/Mexico_City', hora_local: '22:05' },
+    contexto: {
+      idioma: 'es',
+      pais: 'MX',
+      lada: 52,
+      metodo_de_busqueda: 'phone',
+      pais_por_ip: null,
+      uso_gps: false,
+      zona_horaria: 'America/Mexico_City',
+      hora_local: '22:05',
+      dispositivo: 'teléfono',
+      sistema: 'android',
+      navegador: 'dentro de una app',
+    },
     ...cambios,
   }
+}
+
+/** La misma fila, de alguien que llegó a la pantalla de pago y no pagó. */
+function sinPagar(resultado = 'sin pagar') {
+  const base = fila()
+  return { ...base, pago: { ...base.pago, clave: 't3S2r1Q0pOnM', resultado, pais_del_pago: null, volvio_al_sitio: false, segundos_hasta_pagar: null, intentos_anteriores: 0, compro_despues: true } }
 }
 
 const FLAGS = [
@@ -123,11 +148,26 @@ test('rotuloDeEvento: el nombre en español, o el tipo tal cual si no tiene uno 
   assert.equal(rotuloDeEvento('toString'), 'toString')
 })
 
+test('nombreDeDispositivo: cómo se escribe en la página cada etiqueta de la fila', () => {
+  assert.equal(nombreDeDispositivo('teléfono'), 'Teléfono')
+  assert.equal(nombreDeDispositivo('computadora'), 'Computadora')
+  assert.equal(nombreDeDispositivo('ios'), 'iOS')
+  assert.equal(nombreDeDispositivo('macos'), 'macOS')
+  assert.equal(nombreDeDispositivo('samsung'), 'Samsung Internet')
+  assert.equal(nombreDeDispositivo('dentro de una app'), 'Dentro de una app')
+  assert.equal(nombreDeDispositivo('otro'), 'Otro')
+  assert.equal(nombreDeDispositivo('constructor'), 'Constructor', 'nada heredado')
+  assert.equal(nombreDeDispositivo(null), null)
+  assert.equal(nombreDeDispositivo(''), null)
+  assert.equal(nombreDeDispositivo(7), null)
+})
+
 test('columnasDeVentas: orden fijo, banderas en el orden del panel y las que no estén al final', () => {
   const nombres = columnasDeVentas([fila()], FLAGS).map((c) => c.nombre)
 
-  assert.deepEqual(nombres.slice(0, 11), [
-    'venta',
+  assert.deepEqual(nombres.slice(0, 14), [
+    'clave',
+    'resultado',
     'fecha_utc',
     'dia',
     'hora',
@@ -138,14 +178,16 @@ test('columnasDeVentas: orden fijo, banderas en el orden del panel y las que no 
     'volvio_al_sitio',
     'segundos_hasta_pagar',
     'segundos_hasta_volver',
+    'intentos_anteriores',
+    'compro_despues',
   ])
-  assert.deepEqual(nombres.slice(11, 15), ['bandera_safe_mode', 'bandera_sell', 'bandera_price_level', 'bandera_price_test'])
-  assert.deepEqual(nombres.slice(15, 17), ['recorrido', 'eventos_antes_de_comprar'])
+  assert.deepEqual(nombres.slice(14, 18), ['bandera_safe_mode', 'bandera_sell', 'bandera_price_level', 'bandera_price_test'])
+  assert.deepEqual(nombres.slice(18, 21), ['recorrido', 'eventos_hasta_pulsar_comprar', 'clic_anotado'])
   assert.deepEqual(
-    nombres.slice(17, 17 + TIPOS_DE_EVENTO.length),
+    nombres.slice(21, 21 + TIPOS_DE_EVENTO.length),
     TIPOS_DE_EVENTO.map((t) => `veces_${t}`)
   )
-  const trasLosEventos = 17 + TIPOS_DE_EVENTO.length
+  const trasLosEventos = 21 + TIPOS_DE_EVENTO.length
   assert.deepEqual(nombres.slice(trasLosEventos, trasLosEventos + 6), [
     'primera_actividad_utc',
     'minutos_desde_la_primera_actividad',
@@ -154,8 +196,15 @@ test('columnasDeVentas: orden fijo, banderas en el orden del panel y las que no 
     'dias_con_actividad',
     'compras_anteriores',
   ])
-  assert.deepEqual(nombres.slice(-2), ['hora_local', 'camino'], 'el camino, por largo, va al final')
+  assert.deepEqual(nombres.slice(-5), ['hora_local', 'dispositivo', 'sistema', 'navegador', 'camino'], 'el camino, por largo, va al final')
   assert.equal(new Set(nombres).size, nombres.length, 'sin columnas repetidas')
+})
+
+test('columnasDeVentas: las pagadas y las no pagadas llevan exactamente las mismas columnas', () => {
+  const nombres = (filas) => columnasDeVentas(filas, FLAGS).map((c) => c.nombre)
+
+  assert.deepEqual(nombres([sinPagar()]), nombres([fila()]))
+  assert.deepEqual(nombres([sinPagar('abierta'), fila()]), nombres([fila()]))
 })
 
 test('columnasDeVentas: una bandera o un evento llamado como algo heredado no saca valores de donde no los hay', () => {
@@ -181,7 +230,7 @@ test('columnasDeVentas: un tipo de evento nuevo agrega su columna, y «otros» v
   assert.deepEqual(nombres.slice(inicio + TIPOS_DE_EVENTO.length, inicio + TIPOS_DE_EVENTO.length + 3), ['veces_share_click', 'veces_otros', 'primera_actividad_utc'])
 })
 
-test('csvDeVentas: una línea por venta, con sí/no, números y vacíos donde no se sabe', () => {
+test('csvDeVentas: una línea por llegada, pagara o no, con sí/no, números y vacíos donde no se sabe', () => {
   const sinRecorrido = fila({
     recorrido: {
       estado: 'sin-identificador',
@@ -196,27 +245,32 @@ test('csvDeVentas: una línea por venta, con sí/no, números y vacíos donde no
       camino: null,
     },
   })
-  const texto = csvDeVentas([fila(), sinRecorrido], FLAGS)
+  sinRecorrido.pago = { ...sinRecorrido.pago, intentos_anteriores: null, compro_despues: null }
+  const texto = csvDeVentas([fila(), sinRecorrido, sinPagar(), sinPagar('abierta')], FLAGS)
 
   assert.equal(texto.charCodeAt(0), 0xfeff, 'empieza con la marca de UTF-8')
   assert.ok(texto.endsWith('\r\n'))
 
-  const [encabezado, primera, segunda] = leerCsv(texto)
+  const [encabezado, primera, segunda, tercera, cuarta] = leerCsv(texto)
   const de = (linea) => Object.fromEntries(encabezado.map((nombre, i) => [nombre, linea[i]]))
   const a = de(primera)
   const b = de(segunda)
+  const c = de(tercera)
 
-  assert.equal(encabezado.length, primera.length)
-  assert.equal(encabezado.length, segunda.length)
-  assert.equal(a.venta, 'g7H8i9J0kLmN')
+  for (const linea of [primera, segunda, tercera, cuarta]) assert.equal(encabezado.length, linea.length)
+  assert.equal(a.clave, 'g7H8i9J0kLmN')
+  assert.equal(a.resultado, 'pagada')
   assert.equal(a.importe, '100')
   assert.equal(a.volvio_al_sitio, 'si')
   assert.equal(a.segundos_hasta_volver, '')
+  assert.equal(a.intentos_anteriores, '1')
+  assert.equal(a.compro_despues, 'no')
   assert.equal(a.bandera_sell, 'si')
   assert.equal(a.bandera_price_level, '100')
   assert.equal(a.bandera_price_test, '')
   assert.equal(a.bandera_safe_mode, '', 'una bandera sin dato queda vacía, no «no»')
   assert.equal(a.recorrido, 'conocido')
+  assert.equal(a.clic_anotado, 'si')
   assert.equal(a.veces_phone_search, '2')
   assert.equal(a.veces_map_wait, '0')
   assert.equal(a.primera_utm_term, 'simulador de rastreo, gratis', 'la coma dentro del texto no parte la celda')
@@ -226,12 +280,29 @@ test('csvDeVentas: una línea por venta, con sí/no, números y vacíos donde no
   assert.equal(a.uso_gps, 'no')
   assert.equal(a.minutos_desde_la_ultima_llegada, '5')
   assert.equal(a.segundos_de_la_ventana_al_clic, '64')
+  assert.equal(a.dispositivo, 'teléfono')
+  assert.equal(a.sistema, 'android')
+  assert.equal(a.navegador, 'dentro de una app')
   assert.equal(a.camino, 'ad_visit > phone_search > phone_search > sell_pop > buy_click')
 
   assert.equal(b.recorrido, 'sin-identificador')
   assert.equal(b.camino, '', 'sin recorrido no hay camino')
-  assert.equal(b.eventos_antes_de_comprar, '')
+  assert.equal(b.eventos_hasta_pulsar_comprar, '')
+  assert.equal(b.clic_anotado, '', 'sin recorrido no se sabe')
   assert.equal(b.veces_phone_search, '', 'sin recorrido no se sabe: vacío, no cero')
+  assert.equal(b.intentos_anteriores, '', 'sin identificador no se sabe: vacío, no cero')
+  assert.equal(b.compro_despues, '')
+
+  assert.equal(c.clave, 't3S2r1Q0pOnM')
+  assert.equal(c.resultado, 'sin pagar')
+  assert.equal(c.importe, '100', 'lo que se le iba a cobrar')
+  assert.equal(c.pais_del_pago, '')
+  assert.equal(c.volvio_al_sitio, 'no')
+  assert.equal(c.segundos_hasta_pagar, '')
+  assert.equal(c.intentos_anteriores, '0')
+  assert.equal(c.compro_despues, 'si')
+  assert.equal(c.veces_buy_click, '1')
+  assert.equal(de(cuarta).resultado, 'abierta')
 })
 
 test('aCsv: un texto que una hoja de cálculo leería como fórmula sale con apóstrofo, y las comillas se duplican', () => {
@@ -272,13 +343,23 @@ test('csvDeCambios: una línea por cambio con el nombre que la bandera tiene en 
   ])
 })
 
-test('jsonDeVentas: lleva las ventas, el diccionario, las banderas con su nombre y los cambios', () => {
+test('resumenDeResultados: cuántas filas hay de cada resultado', () => {
+  assert.deepEqual(resumenDeResultados([]), { llegadas: 0, pagadas: 0, sin_pagar: 0, abiertas: 0 })
+  assert.deepEqual(resumenDeResultados([fila(), sinPagar(), sinPagar(), sinPagar('abierta')]), { llegadas: 4, pagadas: 1, sin_pagar: 2, abiertas: 1 })
+})
+
+test('jsonDeVentas: lleva todas las llegadas con su resumen, el diccionario, las banderas con su nombre y los cambios', () => {
   const cambios = [{ clave: 'sell', valor: true, desde: '2026-11-02T10:00:00Z', origen: 'inicio' }]
-  const datos = JSON.parse(jsonDeVentas({ filas: [fila()], flags: FLAGS, cambios, generado: Date.UTC(2026, 11, 22, 18, 0, 0) }))
+  const filas = [fila(), sinPagar(), sinPagar('abierta')]
+  const datos = JSON.parse(jsonDeVentas({ filas, flags: FLAGS, cambios, generado: Date.UTC(2026, 11, 22, 18, 0, 0) }))
 
   assert.equal(datos.generado_utc, '2026-12-22T18:00:00Z')
   assert.equal(typeof datos.que_es, 'string')
-  assert.deepEqual(datos.ventas, [fila()])
+  assert.ok(datos.que_es.includes('llegadas_al_pago'), 'la explicación nombra la clave que de verdad trae el archivo')
+  assert.ok(datos.que_es.includes('pago.resultado'))
+  assert.deepEqual(datos.resumen, { llegadas: 3, pagadas: 1, sin_pagar: 1, abiertas: 1 })
+  assert.deepEqual(datos.llegadas_al_pago, filas)
+  assert.equal(datos.ventas, undefined)
   assert.deepEqual(datos.cambios_de_banderas, cambios)
   assert.deepEqual(datos.banderas[0], { clave: 'safe-mode', nombre: 'Safe Mode', descripcion: 'Busca por navegador/IP.', grupo: 'Modo', tipo: 'boolean' })
   assert.equal(datos.banderas[1].descripcion, null)
@@ -286,13 +367,15 @@ test('jsonDeVentas: lleva las ventas, el diccionario, las banderas con su nombre
   assert.deepEqual(Object.keys(datos.origen_de_los_cambios), ['inicio', 'panel', 'detectado'])
 })
 
-test('el diccionario explica cada dato de la venta, del recorrido y del contexto', () => {
+test('el diccionario explica cada dato del pago, del recorrido y del contexto, y cada resultado posible', () => {
   const f = fila()
 
-  for (const campo of Object.keys(f.venta)) assert.equal(typeof DICCIONARIO.venta[campo], 'string', `venta.${campo}`)
+  for (const campo of Object.keys(f.pago)) assert.equal(typeof DICCIONARIO.pago[campo], 'string', `pago.${campo}`)
   for (const campo of Object.keys(f.recorrido)) assert.equal(typeof DICCIONARIO.recorrido[campo], 'string', `recorrido.${campo}`)
   for (const campo of Object.keys(f.contexto)) assert.equal(typeof DICCIONARIO.contexto[campo], 'string', `contexto.${campo}`)
   for (const tipo of TIPOS_DE_EVENTO) assert.ok(DICCIONARIO.recorrido.veces.includes(tipo), tipo)
+  for (const resultado of ['«pagada»', '«sin pagar»', '«abierta»']) assert.ok(DICCIONARIO.pago.resultado.includes(resultado), resultado)
+  for (const estado of ['conocido', 'sin-identificador', 'sin-eventos', 'sin-acceso']) assert.ok(DICCIONARIO.recorrido.estado.includes(`«${estado}»`), estado)
 })
 
 test('nombreDeArchivo lleva la fecha del día', () => {

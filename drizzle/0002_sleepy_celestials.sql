@@ -1,0 +1,1 @@
+ALTER TABLE `ventas` ADD `estado` text DEFAULT 'pagada' NOT NULL;

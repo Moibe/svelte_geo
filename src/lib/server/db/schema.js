@@ -85,7 +85,12 @@ export const flagsHistorial = sqliteTable('flags_historial', {
 })
 
 /**
- * Una fila por cada venta lograda, para estudiarlas despues.
+ * Una fila por cada vez que alguien llego a la pantalla de pago de Stripe, pagara o no, para
+ * estudiarlas despues. (La tabla se llama `ventas` porque nacio solo con las pagadas.)
+ *
+ * `estado` dice como termino esa pantalla de pago: 'pagada', 'vencida' (Stripe la cierra a las
+ * 24 horas si nadie paga) o 'abierta' (todavia puede pagar). Es lo que dice Stripe; la
+ * sincronizacion lo actualiza mientras siga abierta.
  *
  * `fila` (JSON) es el registro de estudio ya armado: los flags que habia cuando la persona
  * pulso «Comprar», los conteos de lo que hizo antes en el sitio, de donde llego y el
@@ -105,7 +110,8 @@ export const flagsHistorial = sqliteTable('flags_historial', {
  * desde Stripe.
  *
  * `completa` es false mientras la fila pueda cambiar: no se pudo leer la base de actividad,
- * o la venta es tan reciente que todavia puede llegar el regreso de la persona al sitio.
+ * la pantalla de pago sigue abierta, o es tan reciente que todavia puede llegar el regreso de
+ * la persona al sitio.
  */
 export const ventas = sqliteTable('ventas', {
   sesion: text('sesion').primaryKey(), // cs_... de Stripe
@@ -114,6 +120,8 @@ export const ventas = sqliteTable('ventas', {
   moneda: text('moneda'),
   pais: text('pais'),
   persona: text('persona'),
+  // 'pagada' | 'vencida' | 'abierta'. Las filas anteriores a esta columna eran todas ventas.
+  estado: text('estado').notNull().default('pagada'),
   fila: text('fila').notNull(),
   completa: integer('completa', { mode: 'boolean' }).notNull().default(false),
   version: integer('version').notNull(),

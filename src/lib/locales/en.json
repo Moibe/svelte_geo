@@ -146,7 +146,7 @@
   },
   "privacy": {
     "title": "Privacy policy",
-    "updated": "Last updated: October 17, 2026",
+    "updated": "Last updated: December 22, 2026",
     "operatorLead": "Responsible party:",
     "contactLead": "Contact:",
     "sections": [
@@ -162,11 +162,11 @@
           "We collect this data to make the site work, to measure its use and to measure advertising campaigns:"
         ],
         "items": [
-          "Visit activity: events such as opening, reloading or closing the page, searching for a number in the simulator, viewing or zooming in on the map, opening the payment window, pressing the Buy button or abandoning the payment, together with the type of search you used (browser, IP or simulator), their date and time (and your time zone), your language and your country. In the European Economic Area, the United Kingdom and Switzerland, it is only recorded if you allow it in the cookie notice.",
+          "Visit activity: events such as opening, reloading or closing the page, searching for a number in the simulator, viewing or zooming in on the map, opening the payment window, pressing the Buy button or abandoning the payment, together with the type of search you used (browser, IP or simulator), their date and time (and your time zone), your language, your country and the kind of device, in general terms: whether it is a phone, a tablet or a computer, and its operating system and browser (for example, “Android” and “Chrome”, or that you opened the site from inside another app). In the European Economic Area, the United Kingdom and Switzerland, it is only recorded if you allow it in the cookie notice.",
           "Approximate location: only when you perform a search. If you choose Search by IP (or use the simulator, which needs a starting point), your browser sends your IP address to a geolocation service to estimate an approximate location. If you choose Search by Browser and give permission, your device’s location coordinates are used. In all cases the map and our records use a position with a random variation of a few kilometers.",
           "Phone number: if you use the simulator, the number you enter is stored together with the visit activity and, for as long as your browser keeps it, also together with that of your subsequent visits. For this reason, do not enter other people’s numbers.",
           "Analytics and advertising identifiers: the Google Analytics client identifier and, if you arrive from an ad, the campaign parameters (UTM, gclid or fbclid). In the European Economic Area, the United Kingdom and Switzerland, they are only used if you allow them in the cookie notice, and the click identifiers (gclid, fbclid) only with the advertising permission.",
-          "Payments: Stripe collects the payment details directly (also your email address, which we see in the Stripe dashboard), and we do not see or store your full card number. We store the amount and currency of the purchase, and we associate the browser analytics identifier with the payment. The amount, the currency and a transaction identifier are also sent to Google to measure conversions, both from your browser and from the service that receives Stripe notifications.",
+          "Payments: Stripe collects the payment details directly (also your email address, which we see in the Stripe dashboard), and we do not see or store your full card number. We store the amount and currency of the purchase, and we associate the browser analytics identifier with the payment. We do the same when you press the Buy button and do not complete the payment: we store the amount and currency of that attempt, associated with that identifier. In both cases we also store the date, the Stripe payment session number, the billing country (if you paid) and, linked by that identifier, a summary of your activity on the site. The amount, the currency and a transaction identifier are also sent to Google to measure conversions, both from your browser and from the service that receives Stripe notifications.",
           "IP address: our server records it in its access logs, as happens on any website. In addition, when the page opens, the server uses it to estimate your country with a local database, without sending it to any third party; that country decides the price shown to you and, if you have not chosen another one, the initial language. The application does not record your IP in its own technical logs."
         ]
       },
@@ -202,13 +202,13 @@
       {
         "title": "Data retention",
         "paragraphs": [
-          "We do not delete the activity logs automatically: we keep them for as long as they remain useful for the purposes described. We store backup copies of the database; the daily ones are replaced over time and some historical files are kept with no expiration date."
+          "We do not automatically delete the activity logs or the records of payments and payment attempts: we keep them for as long as they remain useful for the purposes described. We store backup copies of the database; the daily ones are replaced over time and some historical files are kept with no expiration date."
         ]
       },
       {
         "title": "Your rights",
         "paragraphs": [
-          "You can ask to access, rectify or delete your data, or object to its processing, by writing to the contact listed below. To find your records we need the phone number you used in the simulator or your browser’s analytics identifier (the Google Analytics _ga cookie), because we do not store your name or your email in them. Deletion applies to the active database; backup copies are replaced over time, and historical files are only modified upon express request. If you are in the European Union, you can also file a complaint with your data protection authority."
+          "You can ask to access, rectify or delete your data, or object to its processing, by writing to the contact listed below. To find your records we need the phone number you used in the simulator or your browser’s analytics identifier (the Google Analytics _ga cookie), because we do not store your name or your email in them. Deletion applies to the active databases; backup copies are replaced over time, and historical files are only modified upon express request. For your payments and payment attempts, we keep a record (date, amount, currency, billing country and Stripe session number) without the analytics identifier or the summary of your activity, and Stripe keeps its own data about that session, including that identifier. If you are in the European Union, you can also file a complaint with your data protection authority."
         ]
       },
       {

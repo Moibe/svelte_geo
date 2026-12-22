@@ -4,13 +4,16 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, test } from 'node:test'
 import Database from 'better-sqlite3'
-import { crearLectorDeActividad } from './actividad.js'
+import { TOLERANCIA_DEL_RELOJ, crearLectorDeActividad, momentoDe } from './actividad.js'
 
 const carpeta = mkdtempSync(join(tmpdir(), 'actividad-'))
 after(() => rmSync(carpeta, { recursive: true, force: true }))
 
-/** Una base con las columnas de map_interactions que importan (las mismas de la API de tracking). */
-function baseDePrueba(nombre, filas) {
+/**
+ * Una base con las columnas de map_interactions que importan (las mismas de la API de tracking).
+ * `conDispositivo` le agrega las tres de la clase de dispositivo, que la base de verdad puede no tener todavía.
+ */
+function baseDePrueba(nombre, filas, { conDispositivo = false } = {}) {
   const ruta = join(carpeta, nombre)
   const base = new Database(ruta)
   base.pragma('journal_mode = WAL')
@@ -27,6 +30,9 @@ function baseDePrueba(nombre, filas) {
       created_at TEXT, updated_at TEXT
     )
   `)
+  if (conDispositivo) {
+    for (const columna of ['device_type', 'device_os', 'device_browser']) base.exec(`ALTER TABLE map_interactions ADD COLUMN ${columna} TEXT DEFAULT NULL`)
+  }
   for (const fila of filas) {
     const columnas = Object.keys(fila)
     base
@@ -72,7 +78,8 @@ test('lee los eventos de la persona de cada sesión, sin teléfono ni coordenada
   assert.deepEqual(eventos[0], {
     id: 1,
     tipo: 'ad_visit',
-    momento: ms('2026-12-22T04:00:00'),
+    // Llegó un segundo después de la hora que dijo el navegador: manda la llegada.
+    momento: ms('2026-12-22T04:00:01'),
     dicho: ms('2026-12-22T04:00:00'),
     recibido: ms('2026-12-22T04:00:01'),
     persona: 'GA1.1.111.222',
@@ -92,6 +99,10 @@ test('lee los eventos de la persona de cada sesión, sin teléfono ni coordenada
     conFbclid: false,
     zona: 'America/Mexico_City',
     horaLocal: '22:00',
+    // Esta base todavía no tiene las columnas del dispositivo: el dato va vacío y lo demás se lee igual.
+    dispositivo: null,
+    sistema: null,
+    navegador: null,
   })
   assert.equal(eventos[1].conGps, true)
 
@@ -102,14 +113,20 @@ test('lee los eventos de la persona de cada sesión, sin teléfono ni coordenada
   }
 })
 
-test('momento es la menor entre la hora del navegador y la de llegada', () => {
+test('momento: manda la hora de llegada al servidor, salvo en una fila anotada mucho después de lo que dice', () => {
   const ruta = baseDePrueba('horas.db', [
     // Reloj del dispositivo adelantado un día: vale la llegada al servidor.
     { type: 'map_wait', ga_client_id: 'p', timestamp_utc: '2026-12-23T04:00:00', created_at: '2026-12-22T04:00:00' },
+    // Reloj del dispositivo atrasado cinco minutos: también vale la llegada.
+    { type: 'map_interaction', ga_client_id: 'p', timestamp_utc: '2026-12-22T04:00:00', created_at: '2026-12-22T04:05:00' },
     // Fila importada de la base anterior: la llegada es el día en que se importó; vale la del evento.
     { type: 'sell_pop', ga_client_id: 'p', timestamp_utc: '2026-03-03T01:10:00', created_at: '2026-10-22T20:21:46' },
+    // Anotada 16 horas después de lo que dice: tampoco es un evento recién ocurrido.
+    { type: 'zoom_in', ga_client_id: 'p', timestamp_utc: '2026-10-04T02:00:00', created_at: '2026-10-04T18:51:01' },
     // Sin hora del navegador.
     { type: 'buy_click', ga_client_id: 'p', created_at: '2026-12-22T05:00:00' },
+    // Sin hora de llegada.
+    { type: 'flake_out', ga_client_id: 'p', timestamp_utc: '2026-12-22T06:00:00' },
     // Sin ninguna.
     { type: 'page_close', ga_client_id: 'p' },
   ])
@@ -118,10 +135,74 @@ test('momento es la menor entre la hora del navegador y la de llegada', () => {
 
   assert.deepEqual(
     eventos.map((e) => e.momento),
-    [ms('2026-12-22T04:00:00'), ms('2026-03-03T01:10:00'), ms('2026-12-22T05:00:00'), null]
+    [
+      ms('2026-12-22T04:00:00'),
+      ms('2026-12-22T04:05:00'),
+      ms('2026-03-03T01:10:00'),
+      ms('2026-10-04T02:00:00'),
+      ms('2026-12-22T05:00:00'),
+      ms('2026-12-22T06:00:00'),
+      null,
+    ]
   )
   assert.equal(eventos[0].zona, null)
   assert.equal(eventos[0].horaLocal, null)
+})
+
+test('momentoDe: el límite entre «reloj atrasado» y «fila anotada después» es la tolerancia', () => {
+  const dicho = ms('2026-12-22T04:00:00')
+
+  assert.equal(momentoDe(dicho, dicho), dicho)
+  assert.equal(momentoDe(dicho, dicho + TOLERANCIA_DEL_RELOJ), dicho + TOLERANCIA_DEL_RELOJ)
+  assert.equal(momentoDe(dicho, dicho + TOLERANCIA_DEL_RELOJ + 1), dicho)
+  assert.equal(momentoDe(dicho, dicho - 400 * 24 * 3600 * 1000), dicho - 400 * 24 * 3600 * 1000, 'un reloj adelantado un año no manda')
+  assert.equal(momentoDe(null, dicho), dicho)
+  assert.equal(momentoDe(dicho, null), dicho)
+  assert.equal(momentoDe(null, null), null)
+})
+
+test('la clase de dispositivo se lee cuando la base ya tiene esas columnas', () => {
+  const ruta = baseDePrueba(
+    'con-dispositivo.db',
+    [
+      { type: 'organic_visit', ga_client_id: 'p', created_at: '2026-12-22T04:00:00', device_type: 'mobile', device_os: 'android', device_browser: 'in_app' },
+      // Un evento anterior al cambio, o uno que anotó el servicio de avisos de Stripe: sin dato.
+      { type: 'stripe_purchase', ga_client_id: 'p', stripe_id: 'cs_y', created_at: '2026-12-22T04:10:00' },
+      { type: 'page_close', ga_client_id: 'p', created_at: '2026-12-22T04:11:00', device_type: '', device_os: '', device_browser: '' },
+    ],
+    { conDispositivo: true }
+  )
+  const lector = crearLectorDeActividad({ ruta })
+
+  const { eventos } = lector.leer([{ id: 'cs_y', persona: 'p' }]).porSesion.get('cs_y')
+
+  assert.deepEqual(
+    eventos.map(({ dispositivo, sistema, navegador }) => [dispositivo, sistema, navegador]),
+    [
+      ['mobile', 'android', 'in_app'],
+      [null, null, null],
+      [null, null, null],
+    ]
+  )
+  assert.deepEqual(lector.salud(), { legible: true, dispositivo: true })
+})
+
+test('varias sesiones de la misma persona comparten una sola lectura de sus eventos', () => {
+  const ruta = baseDePrueba('repetida.db', [
+    { type: 'buy_click', ga_client_id: 'p', created_at: '2026-12-22T04:00:00' },
+    { type: 'buy_click', ga_client_id: 'p', created_at: '2026-12-22T04:05:00' },
+    { type: 'buy_click', ga_client_id: 'otra', created_at: '2026-12-22T04:06:00' },
+  ])
+
+  const { porSesion } = crearLectorDeActividad({ ruta }).leer([
+    { id: 'cs_1', persona: 'p' },
+    { id: 'cs_2', persona: 'p' },
+    { id: 'cs_3', persona: 'otra' },
+  ])
+
+  assert.equal(porSesion.get('cs_1').eventos.length, 2)
+  assert.equal(porSesion.get('cs_1').eventos, porSesion.get('cs_2').eventos, 'la misma lista, no otra lectura')
+  assert.equal(porSesion.get('cs_3').eventos.length, 1)
 })
 
 test('sin identificador en la sesión usa el de la compra anotada con su número; sin ninguno, no hay recorrido', () => {
@@ -145,7 +226,7 @@ test('sin el archivo responde «sin acceso» y no crea nada', () => {
   const lector = crearLectorDeActividad({ ruta })
 
   assert.deepEqual(lector.leer([{ id: 'cs_x', persona: 'p' }]), { estado: 'sin-acceso' })
-  assert.deepEqual(lector.salud(), { legible: false })
+  assert.deepEqual(lector.salud(), { legible: false, dispositivo: false })
   assert.throws(() => new Database(ruta, { readonly: true, fileMustExist: true }))
 })
 
@@ -181,8 +262,8 @@ test('salud: legible con la tabla, no legible sin ella, y se guarda un minuto', 
     },
   })
 
-  assert.deepEqual(lector.salud(), { legible: true })
-  assert.deepEqual(lector.salud(), { legible: true })
+  assert.deepEqual(lector.salud(), { legible: true, dispositivo: false })
+  assert.deepEqual(lector.salud(), { legible: true, dispositivo: false })
   assert.equal(aperturas, 1)
   reloj += 61_000
   lector.salud()
@@ -190,5 +271,5 @@ test('salud: legible con la tabla, no legible sin ella, y se guarda un minuto', 
 
   const vacia = join(carpeta, 'vacia.db')
   new Database(vacia).close()
-  assert.deepEqual(crearLectorDeActividad({ ruta: vacia }).salud(), { legible: false })
+  assert.deepEqual(crearLectorDeActividad({ ruta: vacia }).salud(), { legible: false, dispositivo: false })
 })

@@ -146,7 +146,7 @@
   },
   "privacy": {
     "title": "Datenschutzerklärung",
-    "updated": "Zuletzt aktualisiert: 17. Oktober 2026",
+    "updated": "Zuletzt aktualisiert: 22. Dezember 2026",
     "operatorLead": "Verantwortlicher:",
     "contactLead": "Kontakt:",
     "sections": [
@@ -162,11 +162,11 @@
           "Wir erheben diese Daten, damit die Website funktioniert, um ihre Nutzung zu messen und um Werbekampagnen zu messen:"
         ],
         "items": [
-          "Aktivität des Besuchs: Ereignisse wie das Öffnen, Neuladen oder Schließen der Seite, die Suche nach einer Nummer im Simulator, das Ansehen oder Vergrößern der Karte, das Öffnen des Zahlungsfensters, das Anklicken der Kaufschaltfläche oder der Abbruch der Zahlung, zusammen mit der Suchart, die Sie verwendet haben (Browser, IP oder Simulator), Datum und Uhrzeit (und Ihrer Zeitzone), Ihrer Sprache und Ihrem Land. Im Europäischen Wirtschaftsraum, im Vereinigten Königreich und in der Schweiz wird dies nur erfasst, wenn Sie im Cookie-Hinweis einwilligen.",
+          "Aktivität des Besuchs: Ereignisse wie das Öffnen, Neuladen oder Schließen der Seite, die Suche nach einer Nummer im Simulator, das Ansehen oder Vergrößern der Karte, das Öffnen des Zahlungsfensters, das Anklicken der Kaufschaltfläche oder der Abbruch der Zahlung, zusammen mit der Suchart, die Sie verwendet haben (Browser, IP oder Simulator), Datum und Uhrzeit (und Ihrer Zeitzone), Ihrer Sprache, Ihrem Land und der Art Ihres Geräts in allgemeiner Form: ob es ein Smartphone, ein Tablet oder ein Computer ist, sowie dessen Betriebssystem und Browser (zum Beispiel „Android“ und „Chrome“, oder dass Sie die Website aus einer anderen App heraus geöffnet haben). Im Europäischen Wirtschaftsraum, im Vereinigten Königreich und in der Schweiz wird dies nur erfasst, wenn Sie im Cookie-Hinweis einwilligen.",
           "Ungefähre Position: nur wenn Sie eine Suche durchführen. Wenn Sie die Suche über IP wählen (oder den Simulator nutzen, der einen Ausgangspunkt benötigt), sendet Ihr Browser Ihre IP-Adresse an einen Geolokalisierungsdienst, um eine ungefähre Position zu schätzen. Wenn Sie die Suche über Browser wählen und die Erlaubnis erteilen, werden die Positionskoordinaten Ihres Geräts verwendet. In allen Fällen verwenden die Karte und unsere Aufzeichnungen eine Position mit einer zufälligen Abweichung von wenigen Kilometern.",
           "Telefonnummer: Wenn Sie den Simulator nutzen, wird die Nummer, die Sie eingeben, zusammen mit der Aktivität des Besuchs gespeichert und, solange Ihr Browser diese Nummer aufbewahrt, auch zusammen mit der Aktivität Ihrer nachfolgenden Besuche. Geben Sie deshalb keine Nummern anderer Personen ein.",
           "Analyse- und Werbekennungen: die Client-Kennung von Google Analytics und, wenn Sie über eine Anzeige kommen, die Kampagnenparameter (UTM, gclid oder fbclid). Im Europäischen Wirtschaftsraum, im Vereinigten Königreich und in der Schweiz werden sie nur verwendet, wenn Sie im Cookie-Hinweis einwilligen, und die Klick-Kennungen (gclid, fbclid) nur mit der Einwilligung für Werbung.",
-          "Zahlungen: Stripe erhebt die Zahlungsdaten direkt (auch Ihre E-Mail-Adresse, die wir im Stripe-Dashboard sehen), und wir sehen und speichern die vollständige Nummer Ihrer Zahlungskarte nicht. Wir speichern den Betrag und die Währung des Kaufs und verknüpfen die Analyse-Kennung des Browsers mit der Zahlung. Der Betrag, die Währung und eine Kennung der Transaktion werden außerdem sowohl von Ihrem Browser als auch vom Dienst, der die Benachrichtigungen von Stripe empfängt, an Google gesendet, um Conversions zu messen.",
+          "Zahlungen: Stripe erhebt die Zahlungsdaten direkt (auch Ihre E-Mail-Adresse, die wir im Stripe-Dashboard sehen), und wir sehen und speichern die vollständige Nummer Ihrer Zahlungskarte nicht. Wir speichern den Betrag und die Währung des Kaufs und verknüpfen die Analyse-Kennung des Browsers mit der Zahlung. Dasselbe tun wir, wenn Sie die Kaufschaltfläche anklicken und die Zahlung nicht abschließen: Wir speichern den Betrag und die Währung dieses Versuchs, verknüpft mit dieser Kennung. In beiden Fällen speichern wir außerdem das Datum, die Nummer der Stripe-Zahlungssitzung, das Rechnungsland (wenn Sie bezahlt haben) und, über diese Kennung verknüpft, eine Zusammenfassung Ihrer Aktivität auf der Website. Der Betrag, die Währung und eine Kennung der Transaktion werden außerdem sowohl von Ihrem Browser als auch vom Dienst, der die Benachrichtigungen von Stripe empfängt, an Google gesendet, um Conversions zu messen.",
           "IP-Adresse: Unser Server erfasst sie in seinen Zugriffsprotokollen, wie es bei jeder Website der Fall ist. Außerdem verwendet er sie beim Öffnen der Seite, um Ihr Land mit einer lokalen Datenbank zu schätzen, ohne sie an irgendeinen Dritten zu senden; dieses Land bestimmt den Preis, der Ihnen angezeigt wird, und, wenn Sie nicht eine andere Sprache gewählt haben, die Anfangssprache. Die Anwendung vermerkt Ihre IP nicht in ihren eigenen technischen Protokollen."
         ]
       },
@@ -202,13 +202,13 @@
       {
         "title": "Aufbewahrung",
         "paragraphs": [
-          "Wir löschen die Aktivitätsprotokolle nicht automatisch: Wir bewahren sie auf, solange sie für die beschriebenen Zwecke weiterhin nützlich sind. Wir speichern Sicherungskopien der Datenbank; die täglichen werden mit der Zeit erneuert, und einige historische Archive werden ohne Ablaufdatum aufbewahrt."
+          "Wir löschen die Aktivitätsprotokolle und die Aufzeichnungen über Zahlungen und Zahlungsversuche nicht automatisch: Wir bewahren sie auf, solange sie für die beschriebenen Zwecke weiterhin nützlich sind. Wir speichern Sicherungskopien der Datenbank; die täglichen werden mit der Zeit erneuert, und einige historische Archive werden ohne Ablaufdatum aufbewahrt."
         ]
       },
       {
         "title": "Ihre Rechte",
         "paragraphs": [
-          "Sie können Auskunft über Ihre Daten, deren Berichtigung oder Löschung verlangen oder der Verarbeitung Ihrer Daten widersprechen, indem Sie an den unten angegebenen Kontakt schreiben. Um Ihre Aufzeichnungen zu finden, benötigen wir die Telefonnummer, die Sie im Simulator verwendet haben, oder die Analyse-Kennung Ihres Browsers (das Cookie _ga von Google Analytics), weil wir darin weder Ihren Namen noch Ihre E-Mail-Adresse speichern. Die Löschung gilt für die aktive Datenbank; die Sicherungskopien werden mit der Zeit erneuert, und die historischen Archive werden nur auf ausdrückliche Anfrage geändert. Wenn Sie sich in der Europäischen Union befinden, können Sie außerdem eine Beschwerde bei Ihrer Datenschutzbehörde einreichen."
+          "Sie können Auskunft über Ihre Daten, deren Berichtigung oder Löschung verlangen oder der Verarbeitung Ihrer Daten widersprechen, indem Sie an den unten angegebenen Kontakt schreiben. Um Ihre Aufzeichnungen zu finden, benötigen wir die Telefonnummer, die Sie im Simulator verwendet haben, oder die Analyse-Kennung Ihres Browsers (das Cookie _ga von Google Analytics), weil wir darin weder Ihren Namen noch Ihre E-Mail-Adresse speichern. Die Löschung gilt für die aktiven Datenbanken; die Sicherungskopien werden mit der Zeit erneuert, und die historischen Archive werden nur auf ausdrückliche Anfrage geändert. Von Ihren Zahlungen und Zahlungsversuchen bewahren wir eine Aufzeichnung (Datum, Betrag, Währung, Rechnungsland und Nummer der Stripe-Sitzung) ohne die Analyse-Kennung und ohne die Zusammenfassung Ihrer Aktivität auf, und Stripe bewahrt seine eigenen Daten zu dieser Sitzung auf, einschließlich dieser Kennung. Wenn Sie sich in der Europäischen Union befinden, können Sie außerdem eine Beschwerde bei Ihrer Datenschutzbehörde einreichen."
         ]
       },
       {

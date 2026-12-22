@@ -19,9 +19,12 @@ import { saludDeActividad } from '$lib/server/registroDeVentas.js'
  * cada mes (scripts/actualizar-geoip.sh).
  *
  * Y de lo que necesita el registro de ventas (/admin/ventas), que tampoco degrada el estado:
- * cuántas filas tiene el historial de flags (0 querría decir que no se está anotando) y si la
- * base de actividad se puede leer desde este proceso (sin ella las ventas se anotan igual, pero
- * sin lo que la persona hizo antes de comprar). Son un número y un sí/no: no exponen datos.
+ * cuántas filas tiene el historial de flags (0 querría decir que no se está anotando), si la
+ * base de actividad se puede leer desde este proceso (sin ella las llegadas a la pantalla de
+ * pago se anotan igual, pero sin lo que la persona hizo antes de pulsar «Comprar») y si esa base
+ * ya tiene las columnas de la clase de dispositivo (`actividad.dispositivo`; mientras sea false,
+ * el servicio de tracking todavía no las guarda y ese dato sale vacío). Son un número y dos
+ * sí/no: no exponen datos.
  */
 export function GET() {
   try {
@@ -55,6 +58,6 @@ function actividadLegible() {
   try {
     return saludDeActividad()
   } catch {
-    return { legible: false }
+    return { legible: false, dispositivo: false }
   }
 }

@@ -99,6 +99,22 @@ Los textos afirman hechos. Estos son los que más fácil se vuelven falsos:
   analítica (`src/lib/almacenamiento.js`). Cada dato nuevo que se guarde en el
   dispositivo o se mande a un tercero tiene que pasar por ahí o por
   `analiticaOk()` / `publicidadOk()`, y la política cambiar con él.
+  De la clase de dispositivo van solo tres etiquetas de lista fija (teléfono,
+  tableta o computadora; sistema; navegador, o «dentro de una app») que calcula
+  el navegador en `src/lib/dispositivo.js`: la política lo dice «en términos
+  generales», así que una etiqueta más fina (versión, modelo, tamaño de pantalla,
+  cuál app) obliga a cambiarla. Y la tabla `ventas` de la base de la app guarda
+  una fila por cada llegada a la pantalla de pago, **pagara o no** la persona
+  (`src/lib/server/ventas.js`): importe, moneda, fecha, número de la sesión de
+  Stripe, país de facturación si pagó (`paisDe` cuida que no se guarde el de quien
+  no pagó), el identificador de analítica y un resumen de lo que hizo en el sitio
+  (lo de antes de pulsar «Comprar» y si volvió después: por eso la política dice
+  «tu actividad en el sitio», sin «anterior»); la política lo declara en «Pagos», dice en «Conservación»
+  que esas filas tampoco se borran solas, y en «Tus derechos» qué queda de ellas
+  tras una solicitud de eliminación (lo que deja `armarFila` sin identificador:
+  fecha, importe, moneda, país de facturación y número de sesión). Si cambia lo
+  que guarda la fila o el procedimiento de borrado de `COOKIES.md`, revisar esas
+  tres frases.
 - **La variación aleatoria** de unos 5 km por eje (`randomizeLocation` en
   `src/lib/geoLocation.js`) y que los marcadores de antenas son ilustrativos.
 - **Qué compra el pago**: no existe un estado «pagado»; tras Stripe solo se

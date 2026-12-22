@@ -146,7 +146,7 @@
   },
   "privacy": {
     "title": "Política de privacidade",
-    "updated": "Última atualização: 17 de outubro de 2026",
+    "updated": "Última atualização: 22 de dezembro de 2026",
     "operatorLead": "Responsável:",
     "contactLead": "Contato:",
     "sections": [
@@ -162,11 +162,11 @@
           "Coletamos estes dados para que o site funcione, para medir o uso e para medir campanhas publicitárias:"
         ],
         "items": [
-          "Atividade da visita: eventos como abrir, recarregar ou fechar a página, pesquisar um número no simulador, ver ou ampliar o mapa, abrir a janela de pagamento, clicar no botão de compra ou abandonar o pagamento, junto com o tipo de pesquisa que você usou (navegador, IP ou simulador), a data e a hora (e seu fuso horário), seu idioma e seu país. No Espaço Econômico Europeu, no Reino Unido e na Suíça, essa atividade é registrada somente se você permitir no aviso de cookies.",
+          "Atividade da visita: eventos como abrir, recarregar ou fechar a página, pesquisar um número no simulador, ver ou ampliar o mapa, abrir a janela de pagamento, clicar no botão de compra ou abandonar o pagamento, junto com o tipo de pesquisa que você usou (navegador, IP ou simulador), a data e a hora (e seu fuso horário), seu idioma, seu país e o tipo de dispositivo, em termos gerais: se é um celular, um tablet ou um computador, e o sistema operacional e o navegador dele (por exemplo, “Android” e “Chrome”, ou que você abriu o site de dentro de outro aplicativo). No Espaço Econômico Europeu, no Reino Unido e na Suíça, essa atividade é registrada somente se você permitir no aviso de cookies.",
           "Localização aproximada: somente quando você faz uma pesquisa. Se você escolher a pesquisa por IP (ou usar o simulador, que precisa de um ponto de partida), seu navegador envia seu endereço IP a um serviço de geolocalização para estimar uma localização aproximada. Se você escolher a pesquisa por navegador e der permissão, são usadas as coordenadas de localização do seu dispositivo. Em todos os casos, o mapa e nossos registros usam uma posição com uma variação aleatória de poucos quilômetros.",
           "Número de telefone: se você usar o simulador, o número que digitar é guardado junto com a atividade da visita e, enquanto seu navegador o conservar, também junto com a das suas visitas seguintes. Por isso, não digite números de outras pessoas.",
           "Identificadores de análise e publicidade: o identificador de cliente do Google Analytics e, se você vier de um anúncio, os parâmetros de campanha (UTM, gclid ou fbclid). No Espaço Econômico Europeu, no Reino Unido e na Suíça, são usados somente se você permitir no aviso de cookies, e os identificadores de clique (gclid, fbclid) somente com a permissão de publicidade.",
-          "Pagamentos: a Stripe coleta os dados de pagamento diretamente (também o seu e-mail, que vemos no painel da Stripe), e nós não vemos nem guardamos o número completo do seu cartão. Guardamos o valor e a moeda da compra e associamos o identificador de análise do navegador ao pagamento. O valor, a moeda e um identificador da transação também são enviados ao Google para medir conversões, tanto a partir do seu navegador quanto do serviço que recebe os avisos da Stripe.",
+          "Pagamentos: a Stripe coleta os dados de pagamento diretamente (também o seu e-mail, que vemos no painel da Stripe), e nós não vemos nem guardamos o número completo do seu cartão. Guardamos o valor e a moeda da compra e associamos o identificador de análise do navegador ao pagamento. Fazemos o mesmo quando você clica no botão de compra e não conclui o pagamento: guardamos o valor e a moeda dessa tentativa, associados a esse identificador. Nos dois casos guardamos também a data, o número da sessão de pagamento da Stripe, o país de cobrança (se você pagou) e, vinculado por esse identificador, um resumo da sua atividade no site. O valor, a moeda e um identificador da transação também são enviados ao Google para medir conversões, tanto a partir do seu navegador quanto do serviço que recebe os avisos da Stripe.",
           "Endereço IP: nosso servidor o registra em seus registros de acesso, como ocorre em qualquer site. Além disso, ao abrir a página, ele o usa para estimar seu país com um banco de dados local, sem enviá-lo a nenhum terceiro; esse país decide o preço que é mostrado a você e, se você não tiver escolhido outro, o idioma inicial. O aplicativo não anota seu IP em seus próprios registros técnicos."
         ]
       },
@@ -202,13 +202,13 @@
       {
         "title": "Conservação dos dados",
         "paragraphs": [
-          "Não apagamos os registros de atividade automaticamente: nós os conservamos enquanto continuarem sendo úteis para as finalidades descritas. Guardamos cópias de segurança do banco de dados; as cópias diárias são renovadas com o tempo e alguns arquivos históricos são conservados sem data de expiração."
+          "Não apagamos automaticamente os registros de atividade nem os de pagamentos e tentativas de pagamento: nós os conservamos enquanto continuarem sendo úteis para as finalidades descritas. Guardamos cópias de segurança do banco de dados; as cópias diárias são renovadas com o tempo e alguns arquivos históricos são conservados sem data de expiração."
         ]
       },
       {
         "title": "Seus direitos",
         "paragraphs": [
-          "Você pode pedir acesso, retificação, eliminação ou oposição ao tratamento dos seus dados escrevendo para o contato indicado abaixo. Para localizar seus registros, precisamos do número de telefone que você usou no simulador ou do identificador de análise do seu navegador (o cookie _ga do Google Analytics), porque não guardamos seu nome nem seu e-mail neles. A eliminação se aplica ao banco de dados ativo; as cópias de segurança são renovadas com o tempo e os arquivos históricos só são modificados a pedido expresso. Se você estiver na União Europeia, também pode apresentar uma reclamação perante a sua autoridade de proteção de dados."
+          "Você pode pedir acesso, retificação, eliminação ou oposição ao tratamento dos seus dados escrevendo para o contato indicado abaixo. Para localizar seus registros, precisamos do número de telefone que você usou no simulador ou do identificador de análise do seu navegador (o cookie _ga do Google Analytics), porque não guardamos seu nome nem seu e-mail neles. A eliminação se aplica aos bancos de dados ativos; as cópias de segurança são renovadas com o tempo e os arquivos históricos só são modificados a pedido expresso. Dos seus pagamentos e tentativas de pagamento conservamos um registro (data, valor, moeda, país de cobrança e número da sessão da Stripe) sem o identificador de análise nem o resumo da sua atividade, e a Stripe conserva os seus próprios dados dessa sessão, incluindo esse identificador. Se você estiver na União Europeia, também pode apresentar uma reclamação perante a sua autoridade de proteção de dados."
         ]
       },
       {

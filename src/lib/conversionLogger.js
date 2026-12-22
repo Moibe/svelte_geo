@@ -4,6 +4,7 @@
  */
 import { log, error } from './logger.js';
 import { analiticaOk, publicidadOk } from './consentimiento-navegador.js';
+import { dispositivoDelNavegador } from './dispositivo.js';
 
 // Destino PRINCIPAL: la API de tracking del droplet, servida en el mismo
 // origen por el bloque `location /track/` de nginx. Ser mismo-origen quita el
@@ -44,7 +45,9 @@ function formatInTimezone(date, timeZone) {
  * Registra una conversión: guarda en la API y en consola.
  *
  * Este registro ES analítica: guarda la actividad de la visita, el país, el número que se
- * escribió en el simulador y los parámetros de campaña. En la UE, el Reino Unido y Suiza solo
+ * escribió en el simulador, los parámetros de campaña y la clase de dispositivo (teléfono,
+ * tableta o computadora, su sistema y su navegador: tres etiquetas generales, sin versión ni
+ * modelo; ver dispositivo.js). En la UE, el Reino Unido y Suiza solo
  * se escribe con el permiso de analítica de quien visita; sin él no se manda NADA (ni a
  * la API ni a la consola) y la función devuelve null. Los identificadores de clic de
  * anuncios (gclid, fbclid) son publicidad: sin ese permiso el evento se registra SIN ellos.
@@ -106,6 +109,8 @@ export async function logConversion({
 
   const now = new Date();
   const userTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  // Después de comprobar el permiso de analítica (arriba), como todo lo demás del evento.
+  const dispositivo = dispositivoDelNavegador();
 
   // Payload snake_case para la API
   const payload = {
@@ -138,6 +143,9 @@ export async function logConversion({
     purchase_value:             purchaseValue ?? null,
     purchase_currency:          purchaseCurrency || null,
     stripe_id:                  stripeId || null,
+    device_type:                dispositivo.tipo,
+    device_os:                  dispositivo.sistema,
+    device_browser:             dispositivo.navegador,
   };
 
   log('═══════════════════════════════════════════════');
