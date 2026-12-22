@@ -2,7 +2,9 @@ import { noscriptDeGoogle, scriptDeArranque } from '$lib/consentimiento-arranque
 import { COOKIE_CONSENTIMIENTO, esVistaPrevia, leerDecision, valorDeCookie } from '$lib/consentimiento.js'
 import { COOKIE_IDIOMA, esRTL, resolverIdiomaDeRequest } from '$lib/idiomas.js'
 import { redireccionDeNormalizacion } from '$lib/seo.js'
+import { redirect } from '@sveltejs/kit'
 import { COOKIE_SESION, borrarCookieDeSesion, ponerCookieDeSesion, validarTokenDeSesion } from '$lib/server/auth.js'
+import { destinoSinSesion, esRutaDelPanel, pideSesion } from '$lib/server/guardDelPanel.js'
 import { obtenerFlags, ponerAlDiaElHistorialDeFlags } from '$lib/server/flags.js'
 import { paisDeIp, precargarGeoip } from '$lib/server/pais.js'
 
@@ -96,10 +98,28 @@ export async function handle({ event, resolve }) {
     event.locals.sesion = null
   }
 
+  // ── Guard del panel ───────────────────────────────────────────────────────
+  // Sin sesión no se entra a NADA de /admin salvo el login: ni a la página, ni a sus datos
+  // (`__data.json`), ni a sus acciones de formulario, ni a un endpoint. Tiene que ir aquí,
+  // antes de `resolve`: el guard del layout de (panel) solo corre al pintar la página, y las
+  // acciones y los datos tienen otras puertas que no pasan por él (ver guardDelPanel.js).
+  // Se decide con el id de la ruta que el enrutador ya resolvió, no con el path.
+  //
+  // `redirect` lanzado desde `handle` lo responde SvelteKit según lo que se pidió: una
+  // redirección normal para la página, o su equivalente en JSON para los datos y las acciones,
+  // y en los tres casos conserva la cookie que se acaba de limpiar arriba.
+  if (pideSesion(event.route.id) && !event.locals.usuario) {
+    redirect(
+      303,
+      destinoSinSesion({ metodo: event.request.method, pathname: event.url.pathname, search: event.url.search, idDeRuta: event.route.id })
+    )
+  }
+
   // ── Cabeceras para buscadores y cachés ────────────────────────────────────
   const ruta = event.url.pathname
   const esApi = ruta.startsWith('/api/')
-  const esPanel = ruta === '/admin' || ruta.startsWith('/admin/')
+  // Por el path o por la ruta resuelta: `/%61dmin` también es el panel.
+  const esPanel = ruta === '/admin' || ruta.startsWith('/admin/') || esRutaDelPanel(event.route.id)
 
   // El panel y la API nunca deben indexarse. Se manda como cabecera y no solo
   // como <meta>, porque la API devuelve JSON, que no tiene <head>. (No se
