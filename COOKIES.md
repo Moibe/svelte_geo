@@ -318,3 +318,23 @@ Tag Assistant (<https://tagassistant.google.com>) con `?cookies=preview`.
    (hoy apagados); si Google se carga después de que la persona acepte, los eventos en
    cola se reenvían. Están pendientes de borrar (ver `SEO.md`).
 7. **Revisión legal**: nada de esto la sustituye.
+8. **Una solicitud de eliminación ahora toca DOS bases** (desde el registro de ventas,
+   `/admin/ventas`). Los registros de una persona se localizan por el número que escribió en
+   el simulador o por su identificador de analítica (la cookie `_ga`), como dice la política.
+   En este orden:
+   1. En la base de actividad (`geospace-track`, tabla `map_interactions`): borrar sus filas,
+      como hasta ahora (incluidas las de su compra, que llevan el mismo identificador).
+   2. En la base de esta app, tabla `ventas`: la fila de cada venta suya guarda ese
+      identificador en la columna `persona` y, dentro de `fila`, lo que hizo antes de comprar.
+      No se borra la fila (la siguiente lectura de Stripe la volvería a anotar, con el
+      identificador que Stripe conserva en el pago); se le vacía el identificador y se marca
+      sin terminar:
+      `UPDATE ventas SET persona = NULL, completa = 0 WHERE persona = '<identificador>';`
+   3. Abrir `/admin/ventas` y pulsar «Actualizar»: esas filas se rearman solas, ya sin el
+      recorrido, el origen ni el contexto (quedan con la marca «Sin recorrido»). De la venta se
+      conserva lo que no identifica a nadie: cuándo fue, cuánto se cobró y con qué banderas.
+
+   Si se hace el paso 2 antes que el 1, la fila se rearma con lo que todavía hay en la base de
+   actividad y recupera el identificador: el orden importa. Las descargas de `/admin/ventas`
+   (CSV y JSON) nunca llevan el identificador, pero una copia descargada ANTES de la solicitud
+   sí conserva el recorrido de esa venta: hay que volver a descargarla.

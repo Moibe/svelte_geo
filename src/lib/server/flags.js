@@ -2,6 +2,7 @@ import { eq, sql } from 'drizzle-orm'
 import { OPCIONES_DE_FLAG, opcionPermitida, siguienteOpcion } from '$lib/opcionesDeFlag.js'
 import { db } from './db/index.js'
 import { flags } from './db/schema.js'
+import { crearHistorialDeFlags } from './historialDeFlags.js'
 
 /**
  * Los flags, ahora en la base local de la app.
@@ -69,6 +70,42 @@ const NOMBRES = {
   'sell-pop': 'sellPopEnabled',
   'phone-search': 'phoneSearchEnabled',
   verbose: 'verbose',
+}
+
+/**
+ * El historial de cambios: qué valor tenía cada flag en cada momento (ver historialDeFlags.js).
+ * Lo usan las filas de ventas de /admin/ventas para saber con qué configuración ocurrió cada una.
+ */
+export const historialDeFlags = crearHistorialDeFlags(db)
+
+/**
+ * Anota en el historial un cambio que YA se guardó.
+ *
+ * Va después de guardar y nunca lanza, a propósito: los flags son interruptores de producción
+ * («Vender», «Stripe en producción») y un fallo al anotar no puede impedir cambiarlos. Si la
+ * anotación falla, la siguiente puesta al día del historial detecta la diferencia y la anota.
+ */
+function anotarEnHistorial(antes, valor) {
+  try {
+    historialDeFlags.anotarCambio(antes, JSON.stringify(valor))
+  } catch (e) {
+    console.error(`[flags] no se pudo anotar en el historial el cambio de "${antes.clave}": ${e?.message ?? e}`)
+  }
+}
+
+/**
+ * Pone el historial al día con los flags de ahora (los que todavía no tienen historial, y los
+ * que cambiaron sin pasar por el panel). Se corre al arrancar el servidor. Nunca lanza.
+ */
+export function ponerAlDiaElHistorialDeFlags() {
+  try {
+    const agregadas = historialDeFlags.ponerAlDia()
+    if (agregadas > 0) console.log(`[flags] historial: ${agregadas} valor(es) anotado(s)`)
+    return agregadas
+  } catch (e) {
+    console.error(`[flags] no se pudo poner al día el historial: ${e?.message ?? e}`)
+    return 0
+  }
 }
 
 /** Una fila cruda de la tabla -> su valor ya tipado. */
@@ -148,6 +185,8 @@ export function guardarFlag(clave, valorCrudo) {
     .where(eq(flags.clave, clave))
     .run()
 
+  anotarEnHistorial(fila, valor)
+
   return null
 }
 
@@ -179,6 +218,8 @@ export function alternarFlag(clave) {
     .set({ valor: JSON.stringify(valor), actualizadoEn: sql`(datetime('now'))` })
     .where(eq(flags.clave, clave))
     .run()
+
+  anotarEnHistorial(fila, valor)
 
   return { valor }
 }

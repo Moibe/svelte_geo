@@ -49,7 +49,7 @@ function estadoDe(sesion) {
   return 'vencida'
 }
 
-function resumida(sesion) {
+export function resumida(sesion) {
   return {
     id: sesion.id,
     creada: sesion.created * 1000,
@@ -140,8 +140,67 @@ export function crearLectorDeSesiones({
   }
 }
 
+/**
+ * Las sesiones de este sitio que YA se pagaron: las ventas. Es lo que alimenta /admin/ventas.
+ *
+ * A diferencia del lector de arriba no tiene fecha de corte fija ni guarda nada en memoria:
+ * Stripe filtra por estado (`status=complete`), así que solo viajan las sesiones completadas
+ * —que son pocas— y se puede leer todo el historial. `desde` (milisegundos) acota la lectura a
+ * las creadas a partir de ese momento, para no volver a pedir las que ya están anotadas.
+ *
+ * Una sesión completada con un medio de pago que confirma después (payment_status 'unpaid')
+ * todavía no es una venta y no se devuelve.
+ *
+ * @param {{ clave?: string, fetchFn?: typeof fetch, timeoutMs?: number, desde?: number | null, maxPaginas?: number }} opciones
+ * @returns {Promise<{ estado: 'sin-llave' | 'error' } | { estado: 'ok', sesiones: ReturnType<typeof resumida>[], incompleto: boolean }>}
+ */
+export async function leerSesionesPagadas({ clave = '', fetchFn = fetch, timeoutMs = 8000, desde = null, maxPaginas = 30 } = {}) {
+  if (!clave.trim()) return { estado: 'sin-llave' }
+
+  try {
+    const sesiones = []
+    let despuesDe = null
+    let incompleto = false
+
+    for (let pagina = 1; ; pagina++) {
+      const consulta = new URLSearchParams({ limit: String(POR_PAGINA), status: 'complete' })
+      if (Number.isFinite(desde)) consulta.set('created[gte]', String(Math.floor(desde / 1000)))
+      if (despuesDe) consulta.set('starting_after', despuesDe)
+
+      const respuesta = await fetchFn(`${URL_SESIONES}?${consulta}`, {
+        headers: { Authorization: `Bearer ${clave.trim()}` },
+        signal: AbortSignal.timeout(timeoutMs),
+      })
+      if (!respuesta.ok) throw new Error(`Stripe respondió ${respuesta.status}`)
+
+      const cuerpo = await respuesta.json()
+      const lote = Array.isArray(cuerpo?.data) ? cuerpo.data : []
+
+      for (const sesion of lote) {
+        if (sesion.metadata?.sitio !== SITIO) continue
+        if (estadoDe(sesion) !== 'pagada') continue
+        sesiones.push(resumida(sesion))
+      }
+
+      const ultima = lote[lote.length - 1]
+      if (!cuerpo?.has_more || !ultima) break
+
+      if (pagina >= maxPaginas) {
+        incompleto = true
+        break
+      }
+      despuesDe = ultima.id
+    }
+
+    return { estado: 'ok', sesiones, incompleto }
+  } catch (e) {
+    console.error(`[ventas] No se pudieron leer las ventas de Stripe: ${e?.message ?? e}`)
+    return { estado: 'error' }
+  }
+}
+
 /** Devuelve una función que da el día ('AAAA-MM-DD') y la hora ('HH:MM') de un instante en la zona. */
-function relojDe(zona) {
+export function relojDe(zona) {
   const formato = new Intl.DateTimeFormat('sv-SE', {
     timeZone: zona,
     year: 'numeric',
@@ -183,7 +242,7 @@ function hace(ms) {
 
 let nombresDePais = null
 
-function nombreDePais(codigo) {
+export function nombreDePais(codigo) {
   if (!codigo) return null
   try {
     nombresDePais ??= new Intl.DisplayNames(['es'], { type: 'region' })

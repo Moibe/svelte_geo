@@ -6,6 +6,7 @@
   const enlaces = [
     { href: '/admin', texto: 'Flags' },
     { href: '/admin/pagos', texto: 'Pagos' },
+    { href: '/admin/ventas', texto: 'Ventas' },
     { href: '/admin/me', texto: 'Mi cuenta' },
   ]
 </script>

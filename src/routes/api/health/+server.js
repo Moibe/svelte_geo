@@ -1,6 +1,7 @@
 import { json } from '@sveltejs/kit'
-import { obtenerFlags, versionDeFlags } from '$lib/server/flags.js'
+import { historialDeFlags, obtenerFlags, versionDeFlags } from '$lib/server/flags.js'
 import { saludGeoip } from '$lib/server/pais.js'
+import { saludDeActividad } from '$lib/server/registroDeVentas.js'
 
 /**
  * Salud del proceso.
@@ -16,6 +17,11 @@ import { saludGeoip } from '$lib/server/pais.js'
  * pero una base que se venció en silencio se nota recién cuando alguien mira, y nadie lee
  * los registros de pm2. "vieja" es true pasados 45 días de la edición; el cron la renueva
  * cada mes (scripts/actualizar-geoip.sh).
+ *
+ * Y de lo que necesita el registro de ventas (/admin/ventas), que tampoco degrada el estado:
+ * cuántas filas tiene el historial de flags (0 querría decir que no se está anotando) y si la
+ * base de actividad se puede leer desde este proceso (sin ella las ventas se anotan igual, pero
+ * sin lo que la persona hizo antes de comprar). Son un número y un sí/no: no exponen datos.
  */
 export function GET() {
   try {
@@ -24,13 +30,31 @@ export function GET() {
 
     return json({
       status: 'healthy',
-      flags: { total: Object.keys(flags).length, version: versionDeFlags() },
+      flags: { total: Object.keys(flags).length, version: versionDeFlags(), historial: filasDelHistorial() },
       geoip: { cargada: geo.cargada, edicion: geo.build, edadDias: geo.edadDias, vieja: geo.vieja },
+      actividad: actividadLegible(),
     })
   } catch (err) {
     return json(
       { status: 'degraded', error: String(err?.message || err) },
       { status: 503 }
     )
+  }
+}
+
+/** null si el historial no se pudo leer (la tabla no existe todavía, por ejemplo). */
+function filasDelHistorial() {
+  try {
+    return historialDeFlags.total()
+  } catch {
+    return null
+  }
+}
+
+function actividadLegible() {
+  try {
+    return saludDeActividad()
+  } catch {
+    return { legible: false }
   }
 }

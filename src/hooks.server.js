@@ -3,7 +3,7 @@ import { COOKIE_CONSENTIMIENTO, esVistaPrevia, leerDecision, valorDeCookie } fro
 import { COOKIE_IDIOMA, esRTL, resolverIdiomaDeRequest } from '$lib/idiomas.js'
 import { redireccionDeNormalizacion } from '$lib/seo.js'
 import { COOKIE_SESION, borrarCookieDeSesion, ponerCookieDeSesion, validarTokenDeSesion } from '$lib/server/auth.js'
-import { obtenerFlags } from '$lib/server/flags.js'
+import { obtenerFlags, ponerAlDiaElHistorialDeFlags } from '$lib/server/flags.js'
 import { paisDeIp, precargarGeoip } from '$lib/server/pais.js'
 
 /**
@@ -18,9 +18,14 @@ const GTM_ID = 'GTM-WJ8WCDZN'
  * la base de países por IP. Sin esto, las primeras páginas después de cada reinicio
  * saldrían con el país "desconocido", y para el aviso de cookies "no sé" es lo
  * mismo que "pídelo por si acaso".
+ *
+ * También pone al día el historial de flags: así el valor de un flag que el seed agregó
+ * en este mismo despliegue queda anotado desde el arranque, sin esperar a que alguien abra
+ * el panel. No lanza ni retrasa nada si falla (ver flags.js).
  */
 export async function init() {
   await precargarGeoip()
+  ponerAlDiaElHistorialDeFlags()
 }
 
 /**

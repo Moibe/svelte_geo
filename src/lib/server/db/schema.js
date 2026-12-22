@@ -54,3 +54,70 @@ export const flags = sqliteTable('flags', {
     .notNull()
     .default(sql`(datetime('now'))`),
 })
+
+/**
+ * Historial de cambios de los flags: una fila cada vez que un flag cambia de valor.
+ *
+ * La tabla `flags` solo sabe el valor de AHORA. Para estudiar las ventas hace falta saber
+ * que configuracion habia cuando ocurrio cada una, y eso no se puede reconstruir despues:
+ * hay que irlo anotando. Con esto se responde "como estaban los flags tal dia a tal hora".
+ *
+ * `valor` va igual que en `flags` (JSON en texto). `desde` es UTC con el mismo formato que
+ * `flags.actualizado_en` ('AAAA-MM-DD HH:MM:SS'), asi que se comparan como texto.
+ *
+ * `origen`:
+ *   - 'inicio':    el valor que tenia el flag cuando empezo el historial (su `desde` es el
+ *                  `actualizado_en` de ese momento: se sabe que valia eso al menos desde ahi).
+ *   - 'panel':     un cambio hecho desde /admin.
+ *   - 'detectado': el valor de la base no coincidia con el ultimo anotado (un flag nuevo que
+ *                  agrego el seed, o un cambio hecho a mano en la base).
+ *
+ * Nunca se borra ni se edita: solo se agregan filas. Ver $lib/server/historialDeFlags.js.
+ */
+export const flagsHistorial = sqliteTable('flags_historial', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  clave: text('clave').notNull(),
+  valor: text('valor').notNull(),
+  desde: text('desde')
+    .notNull()
+    .default(sql`(datetime('now'))`),
+  origen: text('origen').notNull(),
+})
+
+/**
+ * Una fila por cada venta lograda, para estudiarlas despues.
+ *
+ * `fila` (JSON) es el registro de estudio ya armado: los flags que habia cuando la persona
+ * pulso «Comprar», los conteos de lo que hizo antes en el sitio, de donde llego y el
+ * importe. Lo arma $lib/server/ventas.js a partir de tres fuentes: la sesion de pago de
+ * Stripe, el historial de flags y la base de actividad (tracking).
+ *
+ * Las columnas sueltas son los datos de la sesion de Stripe con los que la fila se puede
+ * volver a armar sin preguntarle otra vez a Stripe (si la base de actividad no se pudo leer
+ * la primera vez, o si el formato de la fila cambia: `version`).
+ *
+ * `persona` es el identificador de Analytics del navegador que pago (el mismo que guarda la
+ * base de actividad en cada evento). Es lo que une la venta con su recorrido; NO sale del
+ * servidor ni va en las descargas. Si alguien pide que se borren sus datos, a sus filas de
+ * esta tabla se les vacia `persona` y se marcan sin terminar, DESPUES de borrar lo suyo de la
+ * base de actividad: asi se rearman solas, ya sin recorrido (el paso a paso esta en COOKIES.md,
+ * «Lo que este trabajo NO resuelve», punto 8). Borrar la fila no sirve: se volveria a anotar
+ * desde Stripe.
+ *
+ * `completa` es false mientras la fila pueda cambiar: no se pudo leer la base de actividad,
+ * o la venta es tan reciente que todavia puede llegar el regreso de la persona al sitio.
+ */
+export const ventas = sqliteTable('ventas', {
+  sesion: text('sesion').primaryKey(), // cs_... de Stripe
+  creada: integer('creada').notNull(), // unix ms: cuando se abrio la pantalla de pago
+  importe: integer('importe'), // amount_total tal cual viene de Stripe (en la subunidad)
+  moneda: text('moneda'),
+  pais: text('pais'),
+  persona: text('persona'),
+  fila: text('fila').notNull(),
+  completa: integer('completa', { mode: 'boolean' }).notNull().default(false),
+  version: integer('version').notNull(),
+  anotadaEn: text('anotada_en')
+    .notNull()
+    .default(sql`(datetime('now'))`),
+})

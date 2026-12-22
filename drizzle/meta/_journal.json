@@ -8,6 +8,13 @@
       "when": 1789963537105,
       "tag": "0000_new_omega_sentinel",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1797965408445,
+      "tag": "0001_military_gauntlet",
+      "breakpoints": true
     }
   ]
 }
