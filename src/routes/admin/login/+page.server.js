@@ -4,8 +4,9 @@ import {
   crearSesion,
   generarTokenDeSesion,
   ponerCookieDeSesion,
-  verificarPassword,
+  verificarPasswordDeCuenta,
 } from '$lib/server/auth.js'
+import { direccionSegura, limiteDeLogin, segundosDeEspera, textoDeEspera } from '$lib/server/limiteDeIntentos.js'
 import { rutaInterna } from '$lib/rutaInterna.js'
 
 /**
@@ -19,25 +20,49 @@ export function load({ locals, url }) {
 }
 
 export const actions = {
-  default: async ({ request, cookies, url }) => {
+  default: async ({ request, cookies, url, getClientAddress, setHeaders }) => {
     const datos = await request.formData()
     const usuario = String(datos.get('usuario') ?? '').trim()
     const password = String(datos.get('password') ?? '')
 
     if (!usuario || !password) {
-      return fail(400, { usuario, error: 'Falta el usuario o la contrasena' })
+      return fail(400, { usuario, error: 'Falta el usuario o la contraseña' })
+    }
+
+    // Límite de intentos (ver limiteDeIntentos.js): se cuenta por la dirección de quien se
+    // conecta y por el nombre que escribió, exista o no esa cuenta. Quien está en espera no
+    // llega a que se evalúe su contraseña, ni siquiera si es la correcta.
+    const quien = { direccion: direccionSegura(getClientAddress), usuario }
+    const espera = limiteDeLogin.espera(quien)
+
+    if (espera > 0) {
+      setHeaders({ 'retry-after': String(segundosDeEspera(espera)) })
+      return fail(429, { usuario, error: textoDeEspera(espera) })
     }
 
     const cuenta = buscarUsuarioPorNombre(usuario)
 
-    // El mismo mensaje para "no existe" y "contrasena mala", y se verifica
-    // igual cuando la cuenta no existe: si se respondiera distinto, o mas
-    // rapido, se podria averiguar que usuarios existen probando nombres.
-    const valida = verificarPassword(password, cuenta?.passwordHash ?? null)
+    // El mismo mensaje para "no existe" y "contraseña mala", y se verifica
+    // igual cuando la cuenta no existe: si se respondiera distinto, o más
+    // rápido, se podría averiguar qué usuarios existen probando nombres.
+    const valida = verificarPasswordDeCuenta(password, cuenta)
 
     if (!cuenta || !valida) {
-      return fail(400, { usuario, error: 'Usuario o contrasena incorrectos' })
+      limiteDeLogin.anotarFallo(quien)
+
+      // Si con este fallo se le acabaron los intentos, se le dice ya: que no gaste el
+      // siguiente (quizá con la contraseña buena) para enterarse de que tiene que esperar.
+      const esperaAhora = limiteDeLogin.espera(quien)
+
+      if (esperaAhora > 0) {
+        setHeaders({ 'retry-after': String(segundosDeEspera(esperaAhora)) })
+        return fail(429, { usuario, error: `Usuario o contraseña incorrectos. ${textoDeEspera(esperaAhora)}` })
+      }
+
+      return fail(400, { usuario, error: 'Usuario o contraseña incorrectos' })
     }
+
+    limiteDeLogin.anotarAcierto(quien)
 
     const token = generarTokenDeSesion()
     const { expiraEn } = crearSesion(token, cuenta.id)

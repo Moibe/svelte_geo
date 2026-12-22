@@ -50,6 +50,33 @@ export function verificarPassword(password, guardado) {
   return hash.length === esperado.length && timingSafeEqual(hash, esperado)
 }
 
+/**
+ * El hash de una contraseña que nadie conoce (se inventa en cada arranque). Solo sirve para
+ * gastar el mismo tiempo cuando la cuenta no existe: ver verificarPasswordDeCuenta.
+ */
+const HASH_DE_RELLENO = hashearPassword(randomBytes(32).toString('base64url'))
+
+/**
+ * Verifica la contraseña de una cuenta que puede no existir, tardando LO MISMO en los dos casos.
+ *
+ * Hasta el 2026-12-22 el login llamaba a verificarPassword(password, null) cuando la cuenta no
+ * existía, y eso regresa al instante, sin calcular scrypt: la respuesta de «no existe» salía
+ * decenas de milisegundos antes que la de «contraseña mala», y midiendo ese tiempo se podía
+ * averiguar qué usuarios existen aunque el mensaje fuera el mismo. Ahora, si no hay cuenta, se
+ * calcula igual contra un hash de relleno y el resultado se descarta.
+ *
+ * @param {string} password
+ * @param {{ passwordHash?: string | null } | null | undefined} cuenta
+ */
+export function verificarPasswordDeCuenta(password, cuenta) {
+  if (!cuenta?.passwordHash) {
+    verificarPassword(password, HASH_DE_RELLENO)
+    return false
+  }
+
+  return verificarPassword(password, cuenta.passwordHash)
+}
+
 // ── Sesiones ────────────────────────────────────────────────────────────────
 
 export function generarTokenDeSesion() {
