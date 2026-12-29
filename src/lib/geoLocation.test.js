@@ -64,3 +64,38 @@ test('los dos niveles del catálogo de precios tienen los mismos países y la mi
     assert.match(n200[codigo].priceId, /^price_/)
   }
 })
+
+test('los países de la tabla que caen al precio de México son solo los ya conocidos', async () => {
+  const { readFileSync } = await import('node:fs')
+  const catalogo = JSON.parse(readFileSync('static/product-details-100.json', 'utf8'))
+  const sinPrecio = Object.entries(countryCodeMap)
+    .filter(([iso, codigo]) => !catalogo[iso] && !catalogo[codigo])
+    .map(([iso]) => iso)
+
+  // Estos ven «$100 MXN», que se puede leer como 100 dólares. Si aparece uno nuevo aquí, le falta su
+  // entrada en los dos JSON.
+  const CONOCIDOS = ['CU', 'VE', 'EC', 'ME', 'XK', 'TM', 'BT', 'IR', 'IQ', 'JO', 'SY', 'TN', 'LY', 'SD', 'GH', 'ZW']
+
+  assert.deepEqual(sinPrecio.sort(), CONOCIDOS.sort())
+})
+
+test('en cada nivel, una moneda tiene un solo precio (las entradas de un país se copian a mano)', async () => {
+  const { readFileSync } = await import('node:fs')
+
+  for (const archivo of ['static/product-details.json', 'static/product-details-100.json']) {
+    const catalogo = JSON.parse(readFileSync(archivo, 'utf8'))
+    const porMoneda = {}
+
+    for (const [codigo, { priceId, price }] of Object.entries(catalogo)) {
+      assert.equal(price.id, priceId, `${archivo} ${codigo}: price.id no es el priceId`)
+      porMoneda[price.currency] ??= priceId
+      assert.equal(priceId, porMoneda[price.currency], `${archivo} ${codigo}: otro precio en ${price.currency}`)
+    }
+
+    // Baréin, Kuwait y Omán tienen moneda propia, pero Stripe no deja que una cuenta mexicana cobre en
+    // ella: van en dólares, como El Salvador, que lo usa de moneda oficial. Malta y Chipre usan el euro.
+    const moneda = (iso) => catalogo[ubicacionDeArranque(iso).countryCode].price.currency
+    assert.deepEqual(['MT', 'CY'].map(moneda), ['eur', 'eur'], archivo)
+    assert.deepEqual(['SV', 'BH', 'KW', 'OM'].map(moneda), ['usd', 'usd', 'usd', 'usd'], archivo)
+  }
+})

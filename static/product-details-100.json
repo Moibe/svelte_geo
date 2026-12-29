@@ -2548,5 +2548,95 @@
       "name": "Map Location",
       "id": "prod_VT5x23rCMoecv1"
     }
+  },
+  "+356": {
+    "price": {
+      "currency": "eur",
+      "unit_amount": 500,
+      "formatted": "€5",
+      "id": "price_1US9ldI0R8Mnc7bTD99WxxKz",
+      "nickname": "Unión Europea - Map Location"
+    },
+    "priceId": "price_1US9ldI0R8Mnc7bTD99WxxKz",
+    "product": {
+      "description": "Acceso a Mapa Completo",
+      "name": "Map Location",
+      "id": "prod_VT5x23rCMoecv1"
+    }
+  },
+  "+357": {
+    "price": {
+      "currency": "eur",
+      "unit_amount": 500,
+      "formatted": "€5",
+      "id": "price_1US9ldI0R8Mnc7bTD99WxxKz",
+      "nickname": "Unión Europea - Map Location"
+    },
+    "priceId": "price_1US9ldI0R8Mnc7bTD99WxxKz",
+    "product": {
+      "description": "Acceso a Mapa Completo",
+      "name": "Map Location",
+      "id": "prod_VT5x23rCMoecv1"
+    }
+  },
+  "+503": {
+    "price": {
+      "currency": "usd",
+      "unit_amount": 600,
+      "formatted": "$6",
+      "id": "price_1US9luI0R8Mnc7bTcoBVuC2W",
+      "nickname": "Estados Unidos - Map Location"
+    },
+    "priceId": "price_1US9luI0R8Mnc7bTcoBVuC2W",
+    "product": {
+      "description": "Acceso a Mapa Completo",
+      "name": "Map Location",
+      "id": "prod_VT5x23rCMoecv1"
+    }
+  },
+  "+973": {
+    "price": {
+      "currency": "usd",
+      "unit_amount": 600,
+      "formatted": "$6",
+      "id": "price_1US9luI0R8Mnc7bTcoBVuC2W",
+      "nickname": "Estados Unidos - Map Location"
+    },
+    "priceId": "price_1US9luI0R8Mnc7bTcoBVuC2W",
+    "product": {
+      "description": "Acceso a Mapa Completo",
+      "name": "Map Location",
+      "id": "prod_VT5x23rCMoecv1"
+    }
+  },
+  "+965": {
+    "price": {
+      "currency": "usd",
+      "unit_amount": 600,
+      "formatted": "$6",
+      "id": "price_1US9luI0R8Mnc7bTcoBVuC2W",
+      "nickname": "Estados Unidos - Map Location"
+    },
+    "priceId": "price_1US9luI0R8Mnc7bTcoBVuC2W",
+    "product": {
+      "description": "Acceso a Mapa Completo",
+      "name": "Map Location",
+      "id": "prod_VT5x23rCMoecv1"
+    }
+  },
+  "+968": {
+    "price": {
+      "currency": "usd",
+      "unit_amount": 600,
+      "formatted": "$6",
+      "id": "price_1US9luI0R8Mnc7bTcoBVuC2W",
+      "nickname": "Estados Unidos - Map Location"
+    },
+    "priceId": "price_1US9luI0R8Mnc7bTcoBVuC2W",
+    "product": {
+      "description": "Acceso a Mapa Completo",
+      "name": "Map Location",
+      "id": "prod_VT5x23rCMoecv1"
+    }
   }
 }

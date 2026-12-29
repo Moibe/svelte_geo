@@ -47,6 +47,22 @@ moneda no sale de Stripe): refresca cada entrada existente con el precio activo
 de su moneda y nunca agrega ni quita países. Detalles en la cabecera de
 [`scripts/fetch-product-details.js`](scripts/fetch-product-details.js).
 
+## Países que cobran con el precio de otra moneda (2026-12-29)
+
+Un país sin entrada en el catálogo ve el precio de México, «$100 MXN», que se
+puede leer como 100 dólares. Seis países estaban así y ya tienen la suya, con los
+mismos `price_id` que ya existían (no se creó ningún precio en Stripe):
+
+- **Malta (+356) y Chipre (+357)**: el precio en euros, que es su moneda.
+- **El Salvador (+503)**: el precio en dólares, que es su moneda oficial.
+- **Baréin (+973), Kuwait (+965) y Omán (+968)**: el precio en dólares. Tienen
+  moneda propia (BHD, KWD y OMR), pero Stripe no deja que una cuenta mexicana
+  cobre en ella: no está entre las 134 de `GET /v1/country_specs/MX`.
+
+Quedan 16 países de la tabla de [`src/lib/geoLocation.js`](src/lib/geoLocation.js)
+que siguen viendo el precio de México. La lista está en
+[`src/lib/geoLocation.test.js`](src/lib/geoLocation.test.js).
+
 ---
 
 ## Los 14 con el patrón claro: `unit_amount` corregido = actual ÷ 100

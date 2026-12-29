@@ -2548,5 +2548,95 @@
       "name": "GPS Location",
       "description": "Acceso a Mapa Completo"
     }
+  },
+  "+356": {
+    "priceId": "price_1US9m8I0R8Mnc7bT9MlJiFZD",
+    "product": {
+      "id": "prod_VT5xNQUKO84aT5",
+      "name": "GPS Location",
+      "description": "Acceso a Mapa Completo"
+    },
+    "price": {
+      "id": "price_1US9m8I0R8Mnc7bT9MlJiFZD",
+      "unit_amount": 1000,
+      "currency": "eur",
+      "formatted": "€10",
+      "nickname": "Unión Europea - GPS Location"
+    }
+  },
+  "+357": {
+    "priceId": "price_1US9m8I0R8Mnc7bT9MlJiFZD",
+    "product": {
+      "id": "prod_VT5xNQUKO84aT5",
+      "name": "GPS Location",
+      "description": "Acceso a Mapa Completo"
+    },
+    "price": {
+      "id": "price_1US9m8I0R8Mnc7bT9MlJiFZD",
+      "unit_amount": 1000,
+      "currency": "eur",
+      "formatted": "€10",
+      "nickname": "Unión Europea - GPS Location"
+    }
+  },
+  "+503": {
+    "priceId": "price_1US9mOI0R8Mnc7bTPNhwwEBQ",
+    "product": {
+      "id": "prod_VT5xNQUKO84aT5",
+      "name": "GPS Location",
+      "description": "Acceso a Mapa Completo"
+    },
+    "price": {
+      "id": "price_1US9mOI0R8Mnc7bTPNhwwEBQ",
+      "unit_amount": 1200,
+      "currency": "usd",
+      "formatted": "$12",
+      "nickname": "Estados Unidos - GPS Location"
+    }
+  },
+  "+973": {
+    "priceId": "price_1US9mOI0R8Mnc7bTPNhwwEBQ",
+    "product": {
+      "id": "prod_VT5xNQUKO84aT5",
+      "name": "GPS Location",
+      "description": "Acceso a Mapa Completo"
+    },
+    "price": {
+      "id": "price_1US9mOI0R8Mnc7bTPNhwwEBQ",
+      "unit_amount": 1200,
+      "currency": "usd",
+      "formatted": "$12",
+      "nickname": "Estados Unidos - GPS Location"
+    }
+  },
+  "+965": {
+    "priceId": "price_1US9mOI0R8Mnc7bTPNhwwEBQ",
+    "product": {
+      "id": "prod_VT5xNQUKO84aT5",
+      "name": "GPS Location",
+      "description": "Acceso a Mapa Completo"
+    },
+    "price": {
+      "id": "price_1US9mOI0R8Mnc7bTPNhwwEBQ",
+      "unit_amount": 1200,
+      "currency": "usd",
+      "formatted": "$12",
+      "nickname": "Estados Unidos - GPS Location"
+    }
+  },
+  "+968": {
+    "priceId": "price_1US9mOI0R8Mnc7bTPNhwwEBQ",
+    "product": {
+      "id": "prod_VT5xNQUKO84aT5",
+      "name": "GPS Location",
+      "description": "Acceso a Mapa Completo"
+    },
+    "price": {
+      "id": "price_1US9mOI0R8Mnc7bTPNhwwEBQ",
+      "unit_amount": 1200,
+      "currency": "usd",
+      "formatted": "$12",
+      "nickname": "Estados Unidos - GPS Location"
+    }
   }
 }

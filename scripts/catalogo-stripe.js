@@ -6,7 +6,7 @@
  * fetch-product-details.js), para poder probarla con datos inventados.
  *
  * Por qué se sincroniza y no se regenera: el catálogo no se puede reconstruir solo desde
- * Stripe. La relación «código telefónico -> moneda» (170 entradas por nivel, con las de ISO
+ * Stripe. La relación «código telefónico -> moneda» (176 entradas por nivel, con las de ISO
  * como KZ o CA para países que comparten código) la decidimos nosotros, y los apodos de los
  * precios en Stripe no son un dato fiable para deducirla. Lo que Stripe sí sabe es el precio
  * vigente de cada moneda, así que por cada entrada existente se refresca su precio y nada más.
@@ -23,6 +23,8 @@ const DESCRIPCION_POR_DEFECTO = 'Acceso a Mapa Completo'
 /**
  * Monedas de TRES decimales en Stripe (el importe va en milésimas). src/lib/currency.js no las
  * convierte bien, así que aquí se rechazan en vez de adivinar: hoy el catálogo no tiene ninguna.
+ * Tampoco podría: Stripe no deja que una cuenta mexicana cobre en ellas (GET /v1/country_specs/MX,
+ * visto el 2026-12-29). Por eso Baréin, Kuwait y Omán cobran en dólares.
  */
 const TRES_DECIMALES = new Set(['bhd', 'jod', 'kwd', 'omr', 'tnd'])
 
