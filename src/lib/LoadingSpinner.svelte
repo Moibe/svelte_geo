@@ -1,4 +1,5 @@
 <script>
+  import { onDestroy } from 'svelte';
   import { _ } from 'svelte-i18n';
   import { getCarriers } from './carriers.js';
   
@@ -30,7 +31,10 @@
         $_('spinner.generatingGPS'),
         $_('spinner.triangulating'),
         $_('spinner.reactivating'),
-        ...carriers,  // Despliega cada carrier como un mensaje individual
+        // Cada operador como un mensaje individual; sin lista para el país, tres textos generales
+        ...(carriers.length > 0
+          ? carriers
+          : [$_('spinner.carriersLocal'), $_('spinner.carriersNational'), $_('spinner.carriersInternational')]),
         $_('spinner.otherCarriers'),
         $_('spinner.positionDefined'),
         $_('spinner.deviceFound'),
@@ -39,22 +43,30 @@
   }
 
   let currentMessageIndex = 0;
+  let temporizador = null;
 
   $: if (isVisible) {
     currentMessageIndex = 0;
   }
 
-  $: {
-    if (isVisible && currentMessageIndex < messages.length) {
-      // El último mensaje dura el doble de tiempo
-      const isLastMessage = currentMessageIndex === messages.length - 1;
-      const delay = isLastMessage ? 3000 : 1500;
-      
-      setTimeout(() => {
-        currentMessageIndex += 1;
-      }, delay);
-    }
+  // La animación dura siempre lo mismo que la espera de terminarBusqueda() (+page.svelte): los mensajes se
+  // reparten ese tiempo, sean cuantos sean, y el último dura 3 s y se queda hasta que sale el mapa. Con un
+  // tiempo fijo por mensaje, un país con menos de cuatro operadores acababa antes y dejaba la pantalla vacía.
+  const DURACION_MS = 16500;
+  const ULTIMO_MS = 3000;
+
+  function programarSiguiente(visible, indice, total) {
+    clearTimeout(temporizador);
+    if (!visible || indice >= total - 1) return;
+
+    temporizador = setTimeout(() => {
+      currentMessageIndex += 1;
+    }, (DURACION_MS - ULTIMO_MS) / (total - 1));
   }
+
+  $: programarSiguiente(isVisible, currentMessageIndex, messages.length);
+
+  onDestroy(() => clearTimeout(temporizador));
 </script>
 
 {#if isVisible && currentMessageIndex < messages.length}
