@@ -50,18 +50,24 @@ de su moneda y nunca agrega ni quita países. Detalles en la cabecera de
 ## Países que cobran con el precio de otra moneda (2026-12-29)
 
 Un país sin entrada en el catálogo ve el precio de México, «$100 MXN», que se
-puede leer como 100 dólares. Seis países estaban así y ya tienen la suya, con los
-mismos `price_id` que ya existían (no se creó ningún precio en Stripe):
+puede leer como 100 dólares. Veintidós países estaban así y ya tienen la suya, con
+los mismos `price_id` que ya existían (no se creó ningún precio en Stripe):
 
-- **Malta (+356) y Chipre (+357)**: el precio en euros, que es su moneda.
-- **El Salvador (+503)**: el precio en dólares, que es su moneda oficial.
-- **Baréin (+973), Kuwait (+965) y Omán (+968)**: el precio en dólares. Tienen
-  moneda propia (BHD, KWD y OMR), pero Stripe no deja que una cuenta mexicana
-  cobre en ella: no está entre las 134 de `GET /v1/country_specs/MX`.
+- **En euros, que es su moneda**: Malta (+356), Chipre (+357), Montenegro (+382) y
+  Kosovo (+383).
+- **En dólares, que es su moneda oficial**: El Salvador (+503) y Ecuador (+593).
+- **En dólares porque no se puede cobrar en la suya**: Baréin (+973), Kuwait (+965),
+  Omán (+968), Jordania (+962), Túnez (+216), Irak (+964), Siria (+963), Libia
+  (+218), Sudán (+249), Irán (+98), Venezuela (+58), Cuba (+53), Ghana (+233),
+  Zimbabue (+263), Turkmenistán (+993) y Bután (+975). Su moneda no está entre las
+  134 en las que puede cobrar una cuenta mexicana (`GET /v1/country_specs/MX`).
 
-Quedan 16 países de la tabla de [`src/lib/geoLocation.js`](src/lib/geoLocation.js)
-que siguen viendo el precio de México. La lista está en
-[`src/lib/geoLocation.test.js`](src/lib/geoLocation.test.js).
+Con esto, todos los países de la tabla de
+[`src/lib/geoLocation.js`](src/lib/geoLocation.js) tienen precio, y una prueba lo
+exige. Quien sigue viendo el precio de México es quien llega de un lugar que no
+está en esa tabla (50 países y territorios, casi todos muy pequeños: Andorra,
+Mónaco, Reunión, Palestina…) o de una dirección que no se puede ubicar:
+`ubicacionDeArranque()` los trata como visitantes de México.
 
 ---
 
