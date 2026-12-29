@@ -93,13 +93,19 @@ test('en cada nivel, una moneda tiene un solo precio (las entradas de un país s
       assert.equal(priceId, porMoneda[price.currency], `${archivo} ${codigo}: otro precio en ${price.currency}`)
     }
 
-    const moneda = (iso) => catalogo[ubicacionDeArranque(iso).countryCode].price.currency
-    // Los cuatro usan el euro.
-    for (const iso of ['MT', 'CY', 'ME', 'XK']) assert.equal(moneda(iso), 'eur', `${archivo} ${iso}`)
-    // El Salvador y Ecuador usan el dólar; en la moneda de los demás, Stripe no deja cobrar a una cuenta
-    // mexicana.
-    for (const iso of ['SV', 'EC', 'BH', 'KW', 'OM', 'JO', 'TN', 'IQ', 'SY', 'LY', 'SD', 'IR', 'VE', 'CU', 'GH', 'ZW', 'TM', 'BT']) {
-      assert.equal(moneda(iso), 'usd', `${archivo} ${iso}`)
+    // Como resolverPrecio(): la entrada por ISO manda sobre la del código telefónico.
+    const moneda = (iso) => (catalogo[iso] ?? catalogo[ubicacionDeArranque(iso).countryCode]).price.currency
+    // Usan el euro.
+    for (const iso of 'MT CY ME XK AD MC SM VA AX GF MQ GP BL MF RE YT PM'.split(' ')) {
+      assert.equal(moneda(iso), 'eur', `${archivo} ${iso}`)
     }
+    // Usan el dólar, o Stripe no deja que una cuenta mexicana cobre en su moneda, o son territorios a los
+    // que se decidió cobrar en dólares (ver PRECIOS_STRIPE.md).
+    const dolar =
+      'SV EC BH KW OM JO TN IQ SY LY SD IR VE CU GH ZW TM BT ' +
+      'GG JE IM SJ CC CX EH BQ AS GU MP VI VG TC SX GL FO FM MH PW TL CK NU TK KI NR NF TV NC WF IO PS MR ER SS ST KP'
+    for (const iso of dolar.split(' ')) assert.equal(moneda(iso), 'usd', `${archivo} ${iso}`)
+    // Y los países con los que esos territorios comparten código siguen con la suya.
+    assert.deepEqual(['GB', 'NO', 'AU', 'MA', 'CW', 'FI', 'IT'].map(moneda), ['gbp', 'nok', 'aud', 'mad', 'ang', 'eur', 'eur'], archivo)
   }
 })

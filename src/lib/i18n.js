@@ -38,7 +38,8 @@ export const countryToLanguage = {
   '+505': 'es', // Nicaragua
   '+506': 'es', // Costa Rica
   '+507': 'es', // Panamá
-  
+  '+376': 'es', // Andorra (el catalán no está entre los seis idiomas)
+
   // Inglés (por defecto para otros países)
   '+1': 'en',   // USA/Canadá
   '+44': 'en',  // Reino Unido
@@ -50,6 +51,8 @@ export const countryToLanguage = {
   // Portugués
   '+351': 'pt', // Portugal
   '+55': 'pt',  // Brasil
+  '+239': 'pt', // Santo Tomé y Príncipe
+  '+670': 'pt', // Timor-Leste
 
   // Francés
   '+33': 'fr',  // Francia
@@ -61,6 +64,14 @@ export const countryToLanguage = {
   '+221': 'fr', // Senegal
   '+243': 'fr', // RD Congo
   '+509': 'fr', // Haití
+  '+377': 'fr', // Mónaco
+  '+262': 'fr', // Reunión y Mayotte
+  '+590': 'fr', // Guadalupe, San Bartolomé y San Martín
+  '+594': 'fr', // Guayana Francesa
+  '+596': 'fr', // Martinica
+  '+508': 'fr', // San Pedro y Miquelón
+  '+687': 'fr', // Nueva Caledonia
+  '+681': 'fr', // Wallis y Futuna
 
   // Alemán
   '+49': 'de',  // Alemania

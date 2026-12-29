@@ -6,8 +6,8 @@
  * fetch-product-details.js), para poder probarla con datos inventados.
  *
  * Por qué se sincroniza y no se regenera: el catálogo no se puede reconstruir solo desde
- * Stripe. La relación «código telefónico -> moneda» (192 entradas por nivel, con las de ISO
- * como KZ o CA para países que comparten código) la decidimos nosotros, y los apodos de los
+ * Stripe. La relación «código telefónico -> moneda» (237 entradas por nivel, con las de ISO
+ * como KZ, CA o JE para países que comparten código) la decidimos nosotros, y los apodos de los
  * precios en Stripe no son un dato fiable para deducirla. Lo que Stripe sí sabe es el precio
  * vigente de cada moneda, así que por cada entrada existente se refresca su precio y nada más.
  * Nunca agrega ni quita entradas.

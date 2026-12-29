@@ -64,10 +64,27 @@ los mismos `price_id` que ya existían (no se creó ningún precio en Stripe):
 
 Con esto, todos los países de la tabla de
 [`src/lib/geoLocation.js`](src/lib/geoLocation.js) tienen precio, y una prueba lo
-exige. Quien sigue viendo el precio de México es quien llega de un lugar que no
-está en esa tabla (50 países y territorios, casi todos muy pequeños: Andorra,
-Mónaco, Reunión, Palestina…) o de una dirección que no se puede ubicar:
-`ubicacionDeArranque()` los trata como visitantes de México.
+exige.
+
+El mismo día entraron a la tabla los 50 países y territorios que faltaban (antes el
+sitio los trataba como México, también en los registros):
+
+- **En euros, que es su moneda (13)**: Andorra, Mónaco, San Marino, Vaticano, Åland,
+  Guayana Francesa, Martinica, Guadalupe, San Bartolomé, San Martín, Reunión,
+  Mayotte y San Pedro y Miquelón.
+- **En dólares (37)**: los demás. De ellos, 19 usan una moneda que el catálogo ya
+  tiene (libra: Guernesey, Jersey e Isla de Man; corona danesa: Groenlandia y Feroe;
+  corona noruega: Svalbard; dólar australiano: Cocos, Navidad, Kiribati, Nauru,
+  Norfolk y Tuvalu; dólar neozelandés: Cook, Niue y Tokelau; franco CFP: Nueva
+  Caledonia y Wallis y Futuna; dirham: Sáhara Occidental; séquel: Palestina). Se
+  podrían pasar a la suya cambiando su entrada.
+
+Guernesey, Jersey, Isla de Man, Svalbard, Cocos, Navidad, Sáhara Occidental y Caribe
+neerlandés comparten código telefónico con un país de otra moneda, así que su
+entrada va por ISO (`GG`, `JE`, `IM`, `SJ`, `CC`, `CX`, `EH`, `BQ`).
+
+Ahora solo ve el precio de México, además de México, quien llega de una dirección
+que no se puede ubicar o de un lugar sin población propia, como la Antártida.
 
 ---
 
